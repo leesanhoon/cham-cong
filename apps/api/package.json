@@ -7,7 +7,7 @@
     "start": "node dist/main.js",
     "migrate": "prisma migrate deploy",
     "seed": "node dist/seed.js",
-    "test": "node --test test/*.test.js"
+    "test": "bash test/run.sh"
   },
   "dependencies": {
     "@cc/shared": "workspace:*",

@@ -160,7 +160,7 @@ export class AttendanceController {
       return {
         today, employees: emps.length,
         scheduled: count((s) => s.shiftId != null), onTime: count((s) => s.shiftId != null && s.inMin != null && !s.late && s.code !== 'pending'), late: count((s) => s.late > 0),
-        notYet: t.filter((x) => x.s.code === 'notyet' || x.s.code === 'absent').map((x) => ({ id: x.e.id, name: x.e.name, code: x.e.code, color: x.e.color, departmentId: x.e.departmentId, shift: x.s.shiftId ? sById.get(x.s.shiftId) : null })),
+        notYet: t.filter((x) => x.s.code === 'absent' || (x.s.code === 'notyet' && x.s.shiftId != null && minutesFromDate(today, new Date()) >= toMin(sById.get(x.s.shiftId)!.start) + sById.get(x.s.shiftId)!.graceMin)).map((x) => ({ id: x.e.id, name: x.e.name, code: x.e.code, color: x.e.color, departmentId: x.e.departmentId, shift: x.s.shiftId ? sById.get(x.s.shiftId) : null })),
         pending,
         week: dates.map((d) => { let on = 0, tot = 0; for (const e of emps) { const s = out.get(e.id + '|' + d)!; if (!s.shiftId || s.code === 'future') continue; tot++; if (s.inMin != null) on++; } return { date: d, on, total: tot }; }),
         latest: latest.map((x) => ({ ...pubPunch(x), employee: emps.find((e) => e.id === x.employeeId) })),
