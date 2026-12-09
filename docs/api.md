@@ -47,6 +47,26 @@ doc = `{id,employeeId,type,title,number,issuedAt,expiresAt,note,hasFile,mime,siz
 contract = `{id,employeeId,type,number,startDate,endDate,note,documentId,createdAt}`; type ∈ thu_viec, xac_dinh, khong_xac_dinh, thoi_vu
 dependent = `{id,employeeId,name,relation,dob,taxCode,idNumber,fromMonth,toMonth,note,documentId}`; relation ∈ con, vo_chong, cha_me, khac (nhãn tiếng Việt: DOC_TYPE_LABEL / CONTRACT_TYPE_LABEL / RELATION_LABEL trong packages/shared)
 
+## Lương (chỉ admin công ty; quản lý / nhân viên → 403) — cách tính: [luong.md](luong.md)
+- GET /payroll/settings ; POST /payroll/settings `{effectiveFrom, ...tỷ lệ/trần/biểu thuế/giảm trừ/tăng ca/phạt trễ}` (thêm mốc hiệu lực mới) ; DELETE /payroll/settings/:id
+- POST /allowance-types ; PATCH /allowance-types/:id ; DELETE /allowance-types/:id — loại phụ cấp `{name, taxable, taxFreeCap?, insurance, prorate}`
+- POST /holidays `{date,name}` ; DELETE /holidays/:id — ngày lễ có lương
+- GET /employees/:id/salary → `{profiles (lịch sử), allowances, current}` ; POST /employees/:id/salary-profiles `{effectiveFrom, payType: thang|gio, baseSalary, hourlyRate?, insuranceSalary?, insuranceOptOut?, note?}` ; DELETE /salary-profiles/:id
+- POST /employees/:id/allowances `{allowanceTypeId, amount, effectiveFrom, effectiveTo?}` ; PATCH/DELETE /employee-allowances/:id
+- GET /salary/import/template (xlsx) ; POST /salary/import multipart `file` [+ `dryRun=1`] → xem trước / ghi
+- GET /payroll/runs ; POST /payroll/runs `{month:'YYYY-MM'}` (tạo nháp + tính) ; POST /payroll/runs/:id/recompute (chỉ khi nháp)
+- GET /payroll/runs/:id → `{id,month,status,totals,settings,items:[item]}` ; GET /payroll/runs/:id/items/:employeeId
+- POST /payroll/runs/:id/adjustments `{employeeId, type: thuong|khau_tru|truy_linh|tam_ung, amount, taxable, note}` ; PATCH/DELETE /payroll/adjustments/:id (chỉ khi nháp)
+- POST /payroll/runs/:id/lock (nháp → chốt, khoá mọi sửa: 409) ; POST /payroll/runs/:id/unlock `{reason}` (bắt buộc lý do, ghi nhật ký) ; POST /payroll/runs/:id/mark-paid ; DELETE /payroll/runs/:id (chỉ nháp)
+- GET /payroll/runs/:id/export/:kind — kind ∈ `tong-hop` (bảng lương), `bao-hiem` (NLĐ + công ty), `thue` (bảng kê TNCN), `chuyen-khoan` (file ngân hàng)
+- item = `{employee, payType, congChuan, congThucTe, luongTheoCong, phuCap, tangCa, thuong, khauTruKhac, gross, bhxh, bhyt, bhtn, bhNld, bhCty, thuNhapChiuThue, giamTruBanThan, soNpt, giamTruNpt, thuNhapTinhThue, thueTncn, tamUng, thucNhan, insurance:{on,why}, attendance, lines:[{group,label,amount,detail}]}` — `lines` là từng dòng diễn giải để HR giải thích cho nhân viên
+- Mọi thao tác ghi nhật ký (`payroll.*`, `salary.*`, `allowance.*`, `holiday.*`)
+
+## Tăng ca (admin + quản lý trong phạm vi phòng mình; không tự duyệt cho mình)
+- GET /overtime?month=YYYY-MM&status= → danh sách đề nghị tăng ca (tự sinh từ giờ chấm công vượt ca)
+- POST /overtime/scan `{month}` — quét lại từ chấm công ; POST /overtime/manual `{employeeId, workDate, minutes, note}`
+- POST /overtime/review `{ids:[], action: approve|reject, minutesApproved?, note?}` — tháng đã chốt lương thì không sửa được
+
 ## Chấm công — quản trị
 - GET /dashboard → `{today, employees, scheduled, onTime, late, notYet:[{id,name,code,color,departmentId,shift}], pending, week:[{date,on,total}], latest:[punch+employee]}`
 - GET /punches?status=pending|done|all&employeeId=&date= → `[punch + employee{id,code,name,departmentId,color}]`

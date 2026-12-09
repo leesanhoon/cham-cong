@@ -11,9 +11,9 @@ Một hệ thống phục vụ nhiều công ty; dữ liệu mỗi công ty tác
 
 | Phần | Thư mục | Trạng thái |
 |---|---|---|
-| Máy chủ API (NestJS + Prisma + PostgreSQL) | `apps/api` | ✅ chạy, 13 bài kiểm thử đạt |
+| Máy chủ API (NestJS + Prisma + PostgreSQL) | `apps/api` | ✅ chạy, 31 bài kiểm thử đạt |
 | Web quản trị (Next.js, xuất tĩnh) | `apps/web` | ✅ chạy, đã kiểm trên trình duyệt |
-| App nhân viên (Expo SDK 54 / React Native) | `apps/mobile` | ✅ bản web chạy ở `/app`, đã kiểm trên trình duyệt (chấm trong vùng, ngoài vùng → chờ duyệt, mất mạng → lưu tạm rồi tự gửi). Bản Android/iOS chưa build |
+| App nhân viên (Expo SDK 54 / React Native) | `apps/mobile` | ✅ bản web chạy ở `/app`, đã kiểm trên trình duyệt (chấm trong vùng, ngoài vùng → chờ duyệt, mất mạng → lưu tạm rồi tự gửi). Bản Android (APK) tải ở /download/; iPhone dùng bản web thêm vào Màn hình chính |
 | Code dùng chung (kiểu dữ liệu, kiểm tra đầu vào, tính công) | `packages/shared` | ✅ |
 
 ## Tính năng
@@ -22,6 +22,7 @@ Một hệ thống phục vụ nhiều công ty; dữ liệu mỗi công ty tác
 - **Tổ chức:** phòng ban nhiều cấp, chi nhánh có toạ độ + bán kính cho phép + danh sách wifi công ty.
 - **Nhân viên:** thêm/sửa, nhập hàng loạt từ Excel (xem trước, báo lỗi từng dòng), xuất Excel, cấp mã kích hoạt app 6 số.
 - **Hồ sơ nhân sự (admin):** giấy tờ có file scan (CCCD, hợp đồng, bằng cấp, giấy khám sức khoẻ, sổ BHXH… — PDF/ảnh ≤ 10 MB, xem/tải ngay trên web), hợp đồng lao động (thử việc / xác định / không xác định / thời vụ, gắn file scan), người phụ thuộc giảm trừ gia cảnh theo tháng, MST · số sổ BHXH · CCCD · tài khoản ngân hàng (xuất/nhập Excel). Trang Tổng quan cảnh báo hợp đồng / giấy tờ sắp hết hạn trong 30 ngày hoặc đã quá hạn. Quản lý không thấy các phần này.
+- **Tính lương (admin):** hồ sơ lương có lịch sử (lương tháng hoặc lương giờ, lương đóng BH), phụ cấp theo loại (chịu thuế / miễn thuế có trần / tính BH / chia theo công). Công chuẩn theo lịch ca từng người; công thực tế lấy từ bảng công; ngày lễ có lương. Tăng ca tự lấy từ giờ chấm vượt ca, quản lý duyệt (150% / 200% / 300%, phần chênh miễn thuế). BHXH 8% · BHYT 1,5% · BHTN 1% (công ty 21,5%) có trần theo lương cơ sở và lương tối thiểu vùng của chi nhánh; thuế TNCN biểu 5 bậc 2026, giảm trừ 15,5 tr + 6,2 tr/người phụ thuộc. Bảng lương Nháp → Chốt (khoá, mở lại phải ghi lý do) → Đã trả; thưởng / khấu trừ / tạm ứng từng người; chi tiết từng dòng tính. Xuất Excel: bảng lương, bảng kê bảo hiểm, bảng kê thuế TNCN, file chuyển khoản. Mọi mức luật sửa được trong **Cài đặt lương** theo ngày hiệu lực. Cách tính + nguồn luật: [docs/luong.md](docs/luong.md).
 - **Ca làm & xếp ca:** ca có giờ vào/ra, giờ nghỉ, số phút cho phép trễ; hỗ trợ ca qua đêm; lịch tuần bấm từng ô hoặc áp hàng loạt.
 - **Chấm công:** bắt buộc ảnh chụp. Hợp lệ khi trong bán kính chi nhánh (GPS) hoặc đang bắt wifi công ty. Ngoài vùng → phải ghi lý do và chờ quản lý duyệt. Ứng dụng giả vị trí bị chặn. Mất mạng thì app lưu tạm và gửi sau (tối đa 72 giờ).
 - **Duyệt chấm công:** xem ảnh, khoảng cách, bản đồ, lý do; duyệt/từ chối (từ chối bắt buộc ghi lý do); không tự duyệt cho mình.
