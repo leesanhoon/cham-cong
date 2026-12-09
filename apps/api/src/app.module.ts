@@ -8,6 +8,8 @@ import { OrgController } from './org.controller';
 import { EmployeesController } from './employees.controller';
 import { AttendanceController } from './attendance.controller';
 import { HrController } from './hr.controller';
+import { PayrollController } from './payroll.controller';
+import { OvertimeController } from './overtime.controller';
 
 @Controller('health')
 class HealthController {
@@ -16,7 +18,7 @@ class HealthController {
 }
 
 @Module({
-  controllers: [HealthController, AuthController, OwnerController, OrgController, EmployeesController, AttendanceController, HrController],
+  controllers: [HealthController, AuthController, OwnerController, OrgController, EmployeesController, AttendanceController, HrController, PayrollController, OvertimeController],
   providers: [PrismaService, { provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

@@ -18,7 +18,7 @@ type PunchRow = { employeeId: string; workDate: string; type: string; at: Date; 
 const toLite = (p: PunchRow): PunchLite => ({ type: p.type as 'in' | 'out', minutes: minutesFromDate(p.workDate, p.at), status: p.status });
 const nowInfo = () => { const n = new Date(); return { now: n, today: localDate(n) }; };
 
-async function summarize(tx: Tx, emps: { id: string; defaultShiftId: string | null; daysOff: number[] }[], dates: string[]) {
+export async function summarize(tx: Tx, emps: { id: string; defaultShiftId: string | null; daysOff: number[] }[], dates: string[]) {
   const { now, today } = nowInfo();
   const [shifts, m, punches] = await Promise.all([
     tx.shift.findMany(), shiftMap(tx, emps, dates),

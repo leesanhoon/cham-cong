@@ -50,6 +50,7 @@ model Branch {
   lng      Float
   radiusM  Int    @default(100) @map("radius_m")
   wifi     Json   @default("[]")
+  region   Int    @default(1) // vùng lương tối thiểu I..IV
   @@index([tenantId])
   @@map("branches")
 }
@@ -211,4 +212,158 @@ model Dependent {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
   @@index([tenantId, employeeId])
   @@map("dependents")
+}
+
+// ---------- Tính lương (0004_payroll) ----------
+model AllowanceType {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  name           String
+  taxable        Boolean  @default(true)
+  taxFreeCap     Int?     @map("tax_free_cap")
+  insurance      Boolean  @default(false)
+  prorate        Boolean  @default(false)
+  lostIfLateOver Int?     @map("lost_if_late_over")
+  sortOrder      Int      @default(0) @map("sort_order")
+  archived       Boolean  @default(false)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@unique([tenantId, name])
+  @@map("allowance_types")
+}
+
+model SalaryProfile {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  employeeId      String   @map("employee_id") @db.Uuid
+  effectiveFrom   DateTime @map("effective_from") @db.Date
+  payType         String   @map("pay_type") // thang | gio
+  baseSalary      Int      @default(0) @map("base_salary")
+  hourlyRate      Int      @default(0) @map("hourly_rate")
+  insuranceSalary Int?     @map("insurance_salary")
+  insuranceMode   String   @default("auto") @map("insurance_mode") // auto | yes | no
+  note            String   @default("")
+  createdBy       String?  @map("created_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@unique([employeeId, effectiveFrom])
+  @@index([tenantId, employeeId])
+  @@map("salary_profiles")
+}
+
+model EmployeeAllowance {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  employeeId      String    @map("employee_id") @db.Uuid
+  allowanceTypeId String    @map("allowance_type_id") @db.Uuid
+  amount          Int
+  effectiveFrom   DateTime  @map("effective_from") @db.Date
+  effectiveTo     DateTime? @map("effective_to") @db.Date
+  note            String    @default("")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  @@index([tenantId, employeeId])
+  @@map("employee_allowances")
+}
+
+model PayrollSetting {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  data          Json     @default("{}")
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  @@unique([tenantId, effectiveFrom])
+  @@map("payroll_settings")
+}
+
+model Holiday {
+  id       String  @id @default(uuid()) @db.Uuid
+  tenantId String  @map("tenant_id") @db.Uuid
+  date     String
+  name     String
+  paid     Boolean @default(true)
+  @@unique([tenantId, date])
+  @@map("holidays")
+}
+
+model OvertimeRequest {
+  id               String    @id @default(uuid()) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  employeeId       String    @map("employee_id") @db.Uuid
+  workDate         String    @map("work_date")
+  minutesRequested Int       @map("minutes_requested")
+  minutesApproved  Int?      @map("minutes_approved")
+  status           String    @default("pending") // pending | approved | rejected
+  source           String    @default("scan") // scan | manual
+  approvedBy       String?   @map("approved_by") @db.Uuid
+  approvedAt       DateTime? @map("approved_at") @db.Timestamptz
+  note             String    @default("")
+  reviewReason     String?   @map("review_reason")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  @@unique([employeeId, workDate])
+  @@index([tenantId, status])
+  @@index([tenantId, workDate])
+  @@map("overtime_requests")
+}
+
+model PayrollRun {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  month      String
+  status     String    @default("nhap") // nhap | chot | da_tra
+  createdBy  String?   @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  computedAt DateTime? @map("computed_at") @db.Timestamptz
+  lockedBy   String?   @map("locked_by") @db.Uuid
+  lockedAt   DateTime? @map("locked_at") @db.Timestamptz
+  paidAt     DateTime? @map("paid_at") @db.Timestamptz
+  totals     Json      @default("{}")
+  settings   Json      @default("{}")
+  @@unique([tenantId, month])
+  @@map("payroll_runs")
+}
+
+model PayrollItem {
+  id              String @id @default(uuid()) @db.Uuid
+  tenantId        String @map("tenant_id") @db.Uuid
+  runId           String @map("run_id") @db.Uuid
+  employeeId      String @map("employee_id") @db.Uuid
+  snapshot        Json   @default("{}")
+  congChuan       Float  @default(0) @map("cong_chuan")
+  congThucTe      Float  @default(0) @map("cong_thuc_te")
+  luongTheoCong   Int    @default(0) @map("luong_theo_cong")
+  phuCap          Int    @default(0) @map("phu_cap")
+  tangCa          Int    @default(0) @map("tang_ca")
+  thuong          Int    @default(0)
+  khauTruKhac     Int    @default(0) @map("khau_tru_khac")
+  gross           Int    @default(0)
+  bhxh            Int    @default(0)
+  bhyt            Int    @default(0)
+  bhtn            Int    @default(0)
+  bhNld           Int    @default(0) @map("bh_nld")
+  bhCty           Int    @default(0) @map("bh_cty")
+  thuNhapChiuThue Int    @default(0) @map("thu_nhap_chiu_thue")
+  giamTruBanThan  Int    @default(0) @map("giam_tru_ban_than")
+  soNpt           Int    @default(0) @map("so_npt")
+  giamTruNpt      Int    @default(0) @map("giam_tru_npt")
+  thuNhapTinhThue Int    @default(0) @map("thu_nhap_tinh_thue")
+  thueTncn        Int    @default(0) @map("thue_tncn")
+  tamUng          Int    @default(0) @map("tam_ung")
+  thucNhan        Int    @default(0) @map("thuc_nhan")
+  @@unique([runId, employeeId])
+  @@index([tenantId, runId])
+  @@map("payroll_items")
+}
+
+model PayrollAdjustment {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  runId      String   @map("run_id") @db.Uuid
+  employeeId String   @map("employee_id") @db.Uuid
+  type       String // thuong | khau_tru | truy_linh | tam_ung
+  amount     Int
+  taxable    Boolean  @default(true)
+  note       String   @default("")
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@index([tenantId, runId])
+  @@map("payroll_adjustments")
 }

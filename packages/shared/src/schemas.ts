@@ -40,6 +40,7 @@ export const branchSchema = z.object({
   name: z.string().trim().min(1).max(100), address: z.string().trim().max(250).default(''),
   lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), radiusM: z.number().int().min(20).max(2000).default(100),
   wifi: z.array(z.object({ ssid: z.string().trim().min(1), bssid: z.string().trim().default('') })).default([]),
+  region: z.number().int().min(1).max(4).optional(),
 });
 export const shiftSchema = z.object({
   code: z.string().trim().toUpperCase().min(1).max(6), name: z.string().trim().min(1).max(60),
@@ -98,3 +99,41 @@ export const dependentSchema = z.object({
   fromMonth: ym, toMonth: z.union([z.literal(''), ym]).nullable().optional().transform(blankNull),
   note: z.string().trim().max(500).default(''), documentId: z.string().uuid().nullable().optional(),
 }).refine((d) => !d.toMonth || d.toMonth >= d.fromMonth, { message: 'Tháng kết thúc phải sau tháng bắt đầu', path: ['toMonth'] });
+
+// ---------- Tính lương ----------
+const money = z.number().int('Số tiền phải là số nguyên (đồng)').min(0).max(2_000_000_000);
+const ymOnly = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Tháng dạng YYYY-MM');
+export const salaryProfileSchema = z.object({
+  effectiveFrom: ymd, payType: z.enum(['thang', 'gio']), baseSalary: money.default(0), hourlyRate: money.default(0),
+  insuranceSalary: money.nullable().optional(), insuranceMode: z.enum(['auto', 'yes', 'no']).default('auto'), note: z.string().trim().max(300).default(''),
+}).refine((x) => (x.payType === 'thang' ? x.baseSalary > 0 : x.hourlyRate > 0), { message: 'Cần nhập lương cơ bản (lương tháng) hoặc lương giờ', path: ['baseSalary'] });
+export const allowanceTypeSchema = z.object({
+  name: z.string().trim().min(1).max(80), taxable: z.boolean().default(true), taxFreeCap: money.nullable().optional(), insurance: z.boolean().default(false),
+  prorate: z.boolean().default(false), lostIfLateOver: z.number().int().min(0).max(31).nullable().optional(), sortOrder: z.number().int().default(0), archived: z.boolean().optional(),
+});
+export const employeeAllowanceSchema = z.object({
+  allowanceTypeId: z.string().uuid(), amount: money, effectiveFrom: ymd, effectiveTo: z.union([z.literal(''), ymd]).nullable().optional().transform((v) => (v ? v : null)), note: z.string().trim().max(300).default(''),
+}).refine((x) => !x.effectiveTo || x.effectiveTo >= x.effectiveFrom, { message: 'Ngày kết thúc phải sau ngày bắt đầu', path: ['effectiveTo'] });
+export const holidaySchema = z.object({ date: ymd, name: z.string().trim().min(1).max(100), paid: z.boolean().default(true) });
+export const payrollSettingsSchema = z.object({
+  effectiveFrom: ymd,
+  data: z.object({
+    pitBrackets: z.array(z.object({ upTo: money.nullable(), rate: z.number().min(0).max(1) })).min(1).max(10),
+    selfDeduction: money, dependentDeduction: money,
+    empRates: z.object({ bhxh: z.number().min(0).max(1), bhyt: z.number().min(0).max(1), bhtn: z.number().min(0).max(1) }),
+    coRates: z.object({ bhxh: z.number().min(0).max(1), bhyt: z.number().min(0).max(1), bhtn: z.number().min(0).max(1) }),
+    refSalary: money, capMultiplier: z.number().min(1).max(100),
+    regionMin: z.object({ '1': money, '2': money, '3': money, '4': money }),
+    hoursPerDay: z.number().min(1).max(24), weekendDays: z.array(z.number().int().min(0).max(6)).max(7),
+    ot: z.object({ thresholdMin: z.number().int().min(0).max(600), weekday: z.number().min(1).max(10), weekend: z.number().min(1).max(10), holiday: z.number().min(1).max(10), countBeforeShift: z.boolean(), taxExempt: z.enum(['premium', 'full']) }),
+    latePenalty: z.object({ mode: z.enum(['none', 'per_minute', 'per_time']), amount: money }),
+  }).partial(),
+});
+export const payrollRunSchema = z.object({ month: ymOnly });
+export const adjustmentSchema = z.object({
+  employeeId: z.string().uuid(), type: z.enum(['thuong', 'khau_tru', 'truy_linh', 'tam_ung']), amount: money.refine((n) => n > 0, 'Số tiền phải > 0'),
+  taxable: z.boolean().default(true), note: z.string().trim().max(200).default(''),
+});
+export const otReviewSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(500), action: z.enum(['approve', 'reject']), minutes: z.number().int().min(0).max(1440).optional(), reason: z.string().trim().max(300).optional() });
+export const otScanSchema = z.object({ month: ymOnly });
+export const unlockSchema = z.object({ reason: z.string().trim().min(3, 'Cần ghi lý do mở khoá').max(300) });

@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { api, download, photoUrl } from '@/lib/api';
 import { BranchOptions, DeptOptions, useAdmin } from '@/lib/admin';
 import type { Employee, Punch } from '@/lib/types';
+import { SalaryTab } from '@/lib/payroll';
 import { Avatar, Drawer, ErrorBox, fmtDate, PUNCH_STATUS, Spinner, useConfirm, useLoad, useToast, WD } from '@/lib/ui';
 import { ContractsTab, DependentsTab, DocsTab } from '@/lib/hr';
 
-type Tab = 'info' | 'hist' | 'docs' | 'contracts' | 'deps';
+type Tab = 'info' | 'hist' | 'docs' | 'contracts' | 'deps' | 'salary';
 const HR_KEYS = ['idNumber', 'taxCode', 'siNumber', 'bankName', 'bankAccount', 'bankHolder'] as const;
 
 type Filter = { q: string; dept: string; branch: string; status: string };
@@ -117,7 +118,7 @@ function EmpDrawer({ emp, all, initTab, onClose, onSaved }: { emp: Employee | nu
     try { const r = await api<{ password: string; login: string }>(`/employees/${emp.id}/web-password`, { method: 'POST' }); setWebPw(r); } catch (e: any) { toast(e.message, 'bad'); }
   }
 
-  const footer = ro || tab === 'docs' || tab === 'contracts' || tab === 'deps' ? <button className="btn" onClick={onClose}>Đóng</button> : <>
+  const footer = ro || tab === 'docs' || tab === 'contracts' || tab === 'deps' || tab === 'salary' ? <button className="btn" onClick={onClose}>Đóng</button> : <>
     {!isNew && <button className="btn danger" style={{ marginRight: 'auto' }} onClick={quit}>{emp!.status === 'active' ? 'Cho nghỉ việc' : 'Cho đi làm lại'}</button>}
     <button className="btn" onClick={onClose}>Huỷ</button><button className="btn primary" onClick={save} disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu'}</button></>;
 
@@ -126,11 +127,13 @@ function EmpDrawer({ emp, all, initTab, onClose, onSaved }: { emp: Employee | nu
     <div className="tabs"><button className={tab === 'info' ? 'on' : ''} onClick={() => setTab('info')}>Hồ sơ</button>
       {!isNew && a.isAdmin && <><button className={tab === 'docs' ? 'on' : ''} onClick={() => setTab('docs')}>Giấy tờ</button>
         <button className={tab === 'contracts' ? 'on' : ''} onClick={() => setTab('contracts')}>Hợp đồng</button>
-        <button className={tab === 'deps' ? 'on' : ''} onClick={() => setTab('deps')}>Người phụ thuộc</button></>}
+        <button className={tab === 'deps' ? 'on' : ''} onClick={() => setTab('deps')}>Người phụ thuộc</button>
+        <button className={tab === 'salary' ? 'on' : ''} onClick={() => setTab('salary')}>Lương</button></>}
       {!isNew && <button className={tab === 'hist' ? 'on' : ''} onClick={() => setTab('hist')}>Chấm công gần đây</button>}</div>
     {emp && tab === 'docs' && <DocsTab emp={emp} />}
     {emp && tab === 'contracts' && <ContractsTab emp={emp} />}
     {emp && tab === 'deps' && <DependentsTab emp={emp} />}
+    {emp && tab === 'salary' && a.isAdmin && <SalaryTab emp={emp} />}
     {tab === 'info' ? <div className="stack">
       <div className="grid2"><div className="field"><label>Mã nhân viên *</label>{inp('code')}</div><div className="field"><label>Họ tên *</label>{inp('name')}</div></div>
       <div className="grid2"><div className="field"><label>Số điện thoại * (dùng để đăng nhập app)</label>{inp('phone', 'tel')}</div><div className="field"><label>Email</label>{inp('email', 'email')}</div></div>

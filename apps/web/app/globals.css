@@ -181,3 +181,25 @@ code{font-family:ui-monospace,monospace;background:var(--line2);padding:1px 6px;
 input[type=range]{width:100%;accent-color:var(--brand)}
 input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px}
 .hint{font-size:12.5px;color:var(--muted)}
+
+/* ---- Lương ---- */
+.nav-group{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;padding:12px 12px 4px;font-weight:700}
+.pay-tbl{border-collapse:separate;border-spacing:0;font-size:13px;width:max-content;min-width:100%}
+.pay-tbl th,.pay-tbl td{padding:8px 10px;border-bottom:1px solid var(--line2);white-space:nowrap;background:#fff}
+.pay-tbl th{position:sticky;top:0;z-index:2;background:#fafbfd;font-size:11.5px;color:#475467;font-weight:600;text-align:right}
+.pay-tbl td{text-align:right;font-variant-numeric:tabular-nums}
+.pay-tbl .stk{position:sticky;left:0;z-index:1;text-align:left;min-width:220px;box-shadow:1px 0 0 var(--line)}
+.pay-tbl th.stk{z-index:3}
+.pay-tbl tr:hover td{background:#f5fbfa}
+.pay-tbl tfoot td{font-weight:700;background:#fff7e6;position:sticky;bottom:0}
+.pay-tbl tfoot td.stk{z-index:3}
+.pay-tbl td.net{font-weight:700;color:var(--brand)}
+.bd-group{margin-top:14px;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.bd-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line2)}
+.bd-line .d{font-size:12px;color:var(--muted);margin-top:2px}
+.bd-line .v{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.bd-line.tot{border-bottom:0;background:var(--brand-soft);padding:9px 10px;border-radius:8px;margin-top:6px}
+.bd-line.tot .v{color:var(--brand);font-size:16px}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kv>div{background:#f8fafc;border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
+.kv b{display:block;font-size:17px;margin-top:2px}
