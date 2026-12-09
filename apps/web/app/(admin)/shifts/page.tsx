@@ -59,7 +59,7 @@ export default function ShiftsPage() {
     <div className="card pad" style={{ marginBottom: 16 }}>
       <div className="row between"><h3 style={{ margin: 0 }}>Danh sách ca</h3>{a.isAdmin && <button className="btn primary sm" onClick={() => setEdit('new')}>+ Thêm ca</button>}</div>
       <div className="tbl-wrap"><table className="table" style={{ marginTop: 8 }}><thead><tr><th>Mã</th><th>Tên ca</th><th>Giờ</th><th>Nghỉ giữa ca</th><th>Cho phép trễ/sớm</th><th>Ghi chú</th><th></th></tr></thead>
-        <tbody>{a.shifts.map((s) => <tr key={s.id}><td><span className="chip" style={{ background: s.color }}>{s.code}</span></td><td><b>{s.name}</b></td><td>{s.start} → {s.end}</td><td>{s.breakMin} phút</td><td>{s.graceMin} phút</td>
+        <tbody>{a.shifts.map((s) => <tr key={s.id}><td><span className="chip" style={{ background: `color-mix(in srgb, ${s.color} 78%, #000)` }}>{s.code}</span></td><td><b>{s.name}</b></td><td>{s.start} → {s.end}</td><td>{s.breakMin} phút</td><td>{s.graceMin} phút</td>
           <td>{s.overnight && <span className="badge info">🌙 Qua đêm</span>}</td><td className="right">{a.isAdmin && <button className="btn sm" onClick={() => setEdit(s)}>Sửa</button>}</td></tr>)}
           {!a.shifts.length && <tr><td colSpan={7} className="empty">Chưa có ca nào.</td></tr>}</tbody></table></div>
     </div>
@@ -92,7 +92,7 @@ export default function ShiftsPage() {
               <span><b>{e.name}</b><div className="small muted">{e.code} · {a.deptName(e.departmentId)}</div></span></label></td>
             {e.days.map((c, i) => { const s = a.shiftById(c.shiftId); const d = days[i];
               return <td key={d} className={'cell' + (sel.has(e.id) ? ' sel' : '')} onClick={() => { setCell({ empId: e.id, name: e.name, date: d, cur: c.shiftId }); setPick(c.shiftId || ''); setPickAll(false); }} title={s ? `${s.name} ${s.start}–${s.end}` : 'Nghỉ'}>
-                {s ? <span className={'chip' + (c.manual ? ' ovr' : '')} style={{ background: s.color }}>{s.code}</span> : <span className={'chip off' + (c.manual ? ' ovr' : '')}>Nghỉ</span>}</td>; })}
+                {s ? <span className={'chip' + (c.manual ? ' ovr' : '')} style={{ background: `color-mix(in srgb, ${s.color} 78%, #000)` }}>{s.code}</span> : <span className={'chip off' + (c.manual ? ' ovr' : '')}>Nghỉ</span>}</td>; })}
           </tr>)}{!emps.length && <tr><td colSpan={8} className="empty">Không có nhân viên.</td></tr>}</tbody></table></div>}
     </div>
 

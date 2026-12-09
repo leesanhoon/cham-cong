@@ -31,7 +31,7 @@ export default function DashboardPage() {
         <div className="tbl-wrap" style={{ maxHeight: 460 }}><table className="table" style={{ marginTop: 8 }}><tbody>
           {d.notYet.length ? d.notYet.map((e) => <tr key={e.id}>
             <td><div className="row"><Avatar e={e} size={28} /><div><b>{e.name}</b><div className="small muted">{e.code} · {a.deptName(e.departmentId)}</div></div></div></td>
-            <td className="small">{e.shift ? <><span className="chip" style={{ background: e.shift.color }}>{e.shift.code}</span> {e.shift.start}–{e.shift.end}</> : ''}</td>
+            <td className="small">{e.shift ? <><span className="chip" style={{ background: `color-mix(in srgb, ${e.shift.color} 78%, #000)` }}>{e.shift.code}</span> {e.shift.start}–{e.shift.end}</> : ''}</td>
           </tr>) : <tr><td className="empty">Mọi người đã chấm công 🎉</td></tr>}
         </tbody></table></div></div>
       <div className="card pad"><h3>Tỉ lệ có chấm công 7 ngày</h3>

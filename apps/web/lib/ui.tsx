@@ -27,7 +27,7 @@ export const METHOD_LABEL: Record<string, string> = { gps: 'GPS trong vùng', wi
 
 const initials = (n: string) => { const p = n.trim().split(/\s+/); return (p[p.length - 2]?.[0] || '') + (p[p.length - 1]?.[0] || ''); };
 export function Avatar({ e, size = 34 }: { e: { name: string; color?: string | null }; size?: number }) {
-  return <span className="avatar" style={{ background: e.color || '#0f766e', width: size, height: size, fontSize: Math.round(size * 0.38) }}>{initials(e.name)}</span>;
+  return <span className="avatar" style={{ background: `color-mix(in srgb, ${e.color || '#0f766e'} 78%, #000)`, width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.38)) }}>{initials(e.name)}</span>;
 }
 
 export function Spinner({ text = 'Đang tải…' }: { text?: string }) { return <div className="loading"><span className="spin" /> {text}</div>; }
@@ -102,10 +102,10 @@ export function MiniMap({ radius, dist, w = 320, h = 200 }: { radius: number; di
     <rect width={w} height={h} fill="#eef2ea" />{roads}<path d={`M${w * 0.62} 0 L${w * 0.5} ${h}`} stroke="#fff" strokeWidth={9} />
     <rect x={w * 0.08} y={h * 0.62} width={60} height={40} rx={4} fill="#dce6d4" /><rect x={w * 0.72} y={h * 0.12} width={70} height={46} rx={4} fill="#d6e2ee" />
     <circle cx={cx} cy={cy} r={rr} fill="rgba(15,118,110,.14)" stroke="#0f766e" strokeWidth={2} strokeDasharray="5 4" />
-    <rect x={cx - 7} y={cy - 7} width={14} height={14} rx={3} fill="#0f766e" /><text x={cx} y={cy + 22} textAnchor="middle" fontSize={10} fontWeight={700} fill="#0f766e">Công ty</text>
+    <rect x={cx - 7} y={cy - 7} width={14} height={14} rx={3} fill="#0f766e" /><text x={cx} y={cy + 22} textAnchor="middle" fontSize={12} fontWeight={700} fill="#0f766e">Công ty</text>
     {dist != null && <><line x1={cx} y1={cy} x2={px} y2={py} stroke={inside ? '#16a34a' : '#dc2626'} strokeWidth={1.5} strokeDasharray="3 3" />
       <circle cx={px} cy={py} r={9} fill={inside ? '#16a34a' : '#dc2626'} stroke="#fff" strokeWidth={3} /></>}
-    <text x={8} y={h - 8} fontSize={10.5} fill="#475467">Bán kính cho phép {radius} m{dist != null ? ` · cách ${d.toLocaleString('vi')} m` : ''}</text>
+    <text x={8} y={h - 8} fontSize={12} fill="#344054">Bán kính cho phép {radius} m{dist != null ? ` · cách ${d.toLocaleString('vi')} m` : ''}</text>
   </svg>;
 }
 

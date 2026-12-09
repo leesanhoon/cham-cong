@@ -41,7 +41,7 @@ function Shell({ children }: { children: ReactNode }) {
       </aside>
       <div className="main">
         <div className="top">
-          <h2 style={{ margin: 0, fontSize: 18 }}>{cur?.label || ''}</h2>
+          <h2 style={{ margin: 0, fontSize: 22 }}>{cur?.label || ''}</h2>
           <div className="grow" />
           <span className={'badge ' + (a.isAdmin ? 'brand' : 'info')}>{a.isAdmin ? 'Admin công ty' : 'Quản lý · ' + a.deptName(a.me.departmentId)}</span>
           <div className="row"><Avatar e={a.me} size={30} /><span className="small"><b>{a.me.name}</b></span></div>
