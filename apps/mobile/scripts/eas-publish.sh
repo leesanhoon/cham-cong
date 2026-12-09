@@ -16,7 +16,14 @@ for i in $(seq 1 120); do
       curl -sfL -o "$DL/.cham-cong.apk.new" "$URL" || { echo "DOWNLOAD FAILED $URL"; exit 1; }
       file "$DL/.cham-cong.apk.new" | grep -q "Android package" || { echo "NOT AN APK"; exit 1; }
       mv -f "$DL/.cham-cong.apk.new" "$DL/cham-cong.apk"
-      echo "$VER" > "$DL/cham-cong.json"
+      # Đăng lên GitHub Releases (tải nhanh qua CDN); trang /download/ chuyển hướng tới đó
+      V=$(python3 -c 'import sys,json;print(json.loads(sys.argv[1])["version"])' "$VER")
+      cp "$DL/cham-cong.apk" "$TMPDIR/ChamCong-$V.apk"
+      GH=""
+      if (cd ~/projects/cham-cong && gh release create "app-v$V" "$TMPDIR/ChamCong-$V.apk" --title "App Chấm Công $V (Android)" --notes "Trang tải: https://chamcong-app.tanninh.id.vn/download/" >/dev/null 2>&1 || gh release upload "app-v$V" "$TMPDIR/ChamCong-$V.apk" --clobber >/dev/null 2>&1); then
+        GH="https://github.com/leesanhoon/cham-cong/releases/download/app-v$V/ChamCong-$V.apk"
+      fi
+      python3 -c 'import sys,json;d=json.loads(sys.argv[1]);d["url"]=sys.argv[2] or None;print(json.dumps(d))' "$VER" "$GH" > "$DL/cham-cong.json"
       echo "PUBLISHED $VER $(du -h "$DL/cham-cong.apk" | cut -f1) from $URL"
       exit 0;;
     ERRORED|CANCELED) echo "BUILD $S"; python3 -c 'import sys,json;print(json.load(open(sys.argv[1])).get("error"))' "$TMPDIR/eas-$ID.json"; exit 1;;

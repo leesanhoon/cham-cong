@@ -18,9 +18,9 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function apkInfo() {
   if (!existsSync(APK)) return null;
   const st = statSync(APK);
-  let meta: { version?: string; build?: number; date?: string } = {};
+  let meta: { version?: string; build?: number; date?: string; url?: string } = {};
   try { meta = JSON.parse(readFileSync(META, 'utf8')); } catch {}
-  return { mb: Math.round(st.size / 1048576), version: meta.version || '1.0.0', build: meta.build, date: meta.date || st.mtime.toISOString().slice(0, 10), v: st.mtimeMs.toFixed(0) };
+  return { mb: Math.round(st.size / 1048576), version: meta.version || '1.0.0', build: meta.build, date: meta.date || st.mtime.toISOString().slice(0, 10), v: st.mtimeMs.toFixed(0), url: meta.url };
 }
 
 function page(origin: string, qrSvg: string) {
@@ -95,8 +95,11 @@ export function mountDownloads(http: express.Express) {
     res.type('html').send(page(origin, qr));
   });
   http.get('/download/icon.png', (_req, res) => { if (!existsSync(ICON)) return res.sendStatus(404); res.setHeader('Cache-Control', 'public, max-age=86400'); res.sendFile(ICON); });
-  http.get('/download/cham-cong.apk', (_req, res) => {
+  http.get('/download/cham-cong.apk', (req, res) => {
     if (!existsSync(APK)) return res.status(404).send('Chưa có bản Android');
+    // Có bản trên GitHub Releases (CDN, nhanh hơn mạng nhà) → chuyển hướng; ?local=1 để tải thẳng từ máy chủ
+    const info = apkInfo();
+    if (info?.url && !req.query.local) { res.setHeader('Cache-Control', 'no-cache'); return res.redirect(302, info.url); }
     res.setHeader('Cache-Control', 'no-cache');
     res.type('application/vnd.android.package-archive');
     res.download(APK, 'ChamCong.apk');
