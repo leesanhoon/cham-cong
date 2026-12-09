@@ -9,8 +9,9 @@ export interface Punch {
   distanceM: number | null; accuracy: number | null; lat: number | null; lng: number | null; wifiSsid: string | null; method: 'gps' | 'wifi' | 'none';
   status: PunchStatus; note: string; offline: boolean; hasPhoto: boolean; reviewReason: string | null; reviewedAt: string | null;
 }
-export type DayCode = 'ok' | 'late' | 'absent' | 'noout' | 'noin' | 'working' | 'notyet' | 'pending' | 'off' | 'future' | 'extra';
-export interface DaySummary { code: DayCode; work: number; late: number; early: number; inMin: number | null; outMin: number | null; pending: boolean }
+export type DayCode = 'ok' | 'late' | 'absent' | 'noout' | 'noin' | 'working' | 'notyet' | 'pending' | 'off' | 'future' | 'extra' | 'leave';
+export interface DayLeave { cell: string; part: 'full' | 'am' | 'pm'; paid: boolean; countsAsWork: boolean; name: string }
+export interface DaySummary { code: DayCode; work: number; late: number; early: number; inMin: number | null; outMin: number | null; pending: boolean; leave?: DayLeave | null; excused?: boolean }
 export interface Today {
   serverTime: string; workDate: string; shift: Shift | null; branch: Branch | null; next: 'in' | 'out' | 'done';
   summary: DaySummary; punches: Punch[]; pending: number; rejected: Punch[];
@@ -32,6 +33,21 @@ export interface Payslip {
   congChuan: number; congThucTe: number; gross: number; bhNld: number; thueTncn: number; khauTruKhac: number; tamUng: number; thucNhan: number;
   lines: PayLine[]; adjustments: { type: string; amount: number; taxable: boolean; note: string }[];
 }
+export type ReqStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+export interface LeaveType { id: string; key: string; name: string; cell: string; paid: boolean; usesBalance: boolean; countsAsWork: boolean; requiresDocument: boolean; maxDaysPerRequest: number | null; color: string; note: string }
+export interface LeaveRequest {
+  id: string; leaveTypeId: string; fromDate: string; toDate: string; part: 'full' | 'am' | 'pm'; partLabel: string; days: number; reason: string; status: ReqStatus;
+  hasFile: boolean; reviewReason: string | null; reviewedAt: string | null; createdAt: string; type?: LeaveType;
+}
+export type ExplainType = 'quen_vao' | 'quen_ra' | 'tre_som' | 'loi_thiet_bi';
+export interface Explanation { id: string; workDate: string; type: ExplainType; typeLabel: string; inTime: string | null; outTime: string | null; reason: string; status: ReqStatus; overLimit: boolean; reviewReason: string | null; createdAt: string }
+export interface LeaveBalance { year: number; entitlement: number; base: number; seniority: number; months: number; prorated: boolean; carried: number; carriedUsable: number; carriedExpired: number; carryExpiry: string | null; adjustments: number; used: number; pending: number; remaining: number }
+export interface MyLeave {
+  year: number; today: string; balance: LeaveBalance; types: LeaveType[]; requests: LeaveRequest[]; explanations: Explanation[];
+  settings: { explainWindowDays: number; explainMonthlyLimit: number; allowNegative: boolean }; explainUsedThisMonth: number;
+}
+export interface LeaveInput { leaveTypeId: string; fromDate: string; toDate: string; part: 'full' | 'am' | 'pm'; reason: string }
+export interface ExplainInput { workDate: string; type: ExplainType; inTime?: string | null; outTime?: string | null; reason: string }
 export interface PunchResult { punch: Punch; message: string; inZone: boolean; distance: number | null; wifiMatched: boolean }
 
 /** Lỗi trả về từ API (có status) */
@@ -99,6 +115,22 @@ export const api = {
     }
     return request<PunchResult>('POST', '/me/punch', fd, 30000);
   },
+  myLeave: () => request<MyLeave>('GET', '/me/leave'),
+  leavePreview: (from: string, to: string, part: string) => request<{ dates: { date: string; w: number }[]; days: number }>('GET', `/leave/preview?from=${from}&to=${to}&part=${part}`),
+  /** Đơn nghỉ: kèm ảnh giấy tờ (không bắt buộc) qua multipart field "file" */
+  async createLeave(b: LeaveInput, photo?: { uri: string; mime?: string | null; name?: string | null } | null): Promise<LeaveRequest> {
+    if (!photo) return request<LeaveRequest>('POST', '/me/leave', b);
+    const fd = new FormData();
+    fd.append('data', JSON.stringify(b));
+    const mime = photo.mime || 'image/jpeg';
+    const name = photo.name || 'giay-to.' + (mime.split('/')[1] || 'jpg');
+    if (Platform.OS === 'web') fd.append('file', await (await fetch(photo.uri)).blob(), name);
+    else fd.append('file', { uri: photo.uri, name, type: mime } as any);
+    return request<LeaveRequest>('POST', '/me/leave', fd, 30000);
+  },
+  cancelLeave: (id: string) => request<LeaveRequest>('POST', `/me/leave/${id}/cancel`),
+  createExplanation: (b: ExplainInput) => request<Explanation>('POST', '/me/explanations', b),
+  cancelExplanation: (id: string) => request<Explanation>('POST', `/me/explanations/${id}/cancel`),
 };
 
 export const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));

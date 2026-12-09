@@ -1,16 +1,20 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { api, DayCode, errMsg, MonthData } from '@/lib/api';
+import { api, DayCode, errMsg, ExplainType, MonthData } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { DAY_CODE_LABEL, fmtDM, serverNow, WD, weekdayOf, ymd } from '@/lib/time';
 import { C } from '@/lib/theme';
-import { Card, H3, Notice, T } from '@/components/ui';
+import { Btn, Card, H3, Notice, T } from '@/components/ui';
 import { PunchRow } from '@/components/PunchRow';
 
 const COL: Partial<Record<DayCode, string>> = { ok: C.ok, late: C.warn, absent: C.bad, noout: C.warn, noin: C.warn, pending: C.info, working: C.ok, extra: C.info };
+/** Ngày có vấn đề chấm công → loại giải trình gợi ý */
+const issueType = (x: { code: DayCode; late: number; early: number; leave?: unknown }): ExplainType | null =>
+  x.code === 'noin' ? 'quen_vao' : x.code === 'noout' ? 'quen_ra' : x.code === 'absent' && !x.leave ? 'loi_thiet_bi' : x.late || x.early ? 'tre_som' : null;
+const leaveCell = (l: { cell: string; part: string }) => (l.part === 'full' ? l.cell : '½' + l.cell);
 const shiftMonth = (m: string, n: number) => { const [y, mm] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mm - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 
 export default function Month() {
@@ -46,10 +50,11 @@ export default function Month() {
       {!d && loading ? <ActivityIndicator color={C.brand} style={{ marginTop: 40 }} /> : null}
       {d ? (
         <>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
             <Box label="Công" value={String(d.totals.work)} />
             <Box label="Đi trễ" value={String(d.totals.lateCount)} sub={`${d.totals.lateMin} phút`} color={C.warn} />
             <Box label="Vắng" value={String(d.totals.absent)} color={C.bad} />
+            <Box label="Nghỉ" value={String(d.days.reduce((t, x) => t + (x.leave && !x.leave.countsAsWork ? (x.leave.part === 'full' ? 1 : 0.5) : 0), 0)).replace('.', ',')} color={C.brand} />
             <Box label="Chờ duyệt" value={String(d.totals.pending)} color={C.info} />
           </View>
 
@@ -60,9 +65,11 @@ export default function Month() {
               {d.days.map((x) => {
                 const isSel = sel === x.date;
                 return (
-                  <Pressable key={x.date} onPress={() => setSel(isSel ? null : x.date)} style={[cell, { borderRadius: 8 }, x.date === today && { backgroundColor: C.brandSoft }, isSel && { backgroundColor: C.brand }]}>
+                  <Pressable key={x.date} testID={"day-" + x.date} onPress={() => setSel(isSel ? null : x.date)} style={[cell, { borderRadius: 8 }, x.date === today && { backgroundColor: C.brandSoft }, isSel && { backgroundColor: C.brand }]}>
                     <T b={x.date === today || isSel} style={isSel ? { color: '#fff' } : undefined}>{+x.date.slice(8)}</T>
-                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: COL[x.code] ?? 'transparent' }} />
+                    {x.leave ? (
+                      <T b style={{ fontSize: 10, lineHeight: 12, color: isSel ? '#fff' : C.brand }} testID={'leave-cell-' + x.date}>{leaveCell(x.leave)}</T>
+                    ) : <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: COL[x.code] ?? 'transparent' }} />}
                   </Pressable>
                 );
               })}
@@ -75,7 +82,14 @@ export default function Month() {
           </Card>
 
           <H3 style={{ marginTop: 14 }}>{sel ? `Ngày ${WD[weekdayOf(sel)]} ${fmtDM(sel)}` : 'Các lần chấm trong tháng'}</H3>
-          {selDay ? <T small muted style={{ marginBottom: 6 }}>{DAY_CODE_LABEL[selDay.code] || '—'}{selDay.work ? ` · ${selDay.work} công` : ''}{selDay.late ? ` · trễ ${selDay.late} phút` : ''}{selDay.early ? ` · về sớm ${selDay.early} phút` : ''}</T> : null}
+          {selDay ? <T small muted style={{ marginBottom: 6 }}>{selDay.leave ? `${selDay.leave.name} (${leaveCell(selDay.leave)})${selDay.leave.part !== 'full' ? selDay.leave.part === 'am' ? ' buổi sáng' : ' buổi chiều' : ''}` : DAY_CODE_LABEL[selDay.code] || '—'}{selDay.work ? ` · ${selDay.work} công` : ''}{selDay.late ? ` · trễ ${selDay.late} phút` : ''}{selDay.early ? ` · về sớm ${selDay.early} phút` : ''}{selDay.excused ? ' · đã giải trình' : ''}</T> : null}
+          {selDay && sel && sel <= today && issueType(selDay) ? (
+            <Card style={{ padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name="alert-circle-outline" size={22} color={C.warn} />
+              <T small style={{ flex: 1 }}>Ngày này {selDay.code === 'noin' ? 'thiếu chấm vào' : selDay.code === 'noout' ? 'thiếu chấm ra' : selDay.code === 'absent' ? 'không có lần chấm' : 'bị tính trễ / về sớm'}. Có lý do chính đáng?</T>
+              <Btn kind="primary" title="Giải trình" onPress={() => router.push({ pathname: '/leave/explain', params: { date: sel, type: issueType(selDay)! } })} testID="month-explain" />
+            </Card>
+          ) : null}
           {punches.length ? (
             <Card style={{ paddingHorizontal: 14 }}>
               {punches.slice(0, sel ? 50 : 30).map((p, i, a) => (
@@ -86,7 +100,7 @@ export default function Month() {
               ))}
             </Card>
           ) : <T small muted>Không có lần chấm nào.</T>}
-          <T small muted style={{ marginTop: 10 }}>Bấm vào một ngày trên lịch để xem chi tiết. Muốn giải trình quên chấm, liên hệ quản lý.</T>
+          <T small muted style={{ marginTop: 10 }}>Bấm vào một ngày trên lịch để xem chi tiết; ngày thiếu chấm / trễ / về sớm có nút Giải trình. Ký hiệu nghỉ: P phép năm · R việc riêng · KL không lương · Ô ốm · TS thai sản · CT công tác · ½ nửa ngày.</T>
         </>
       ) : null}
     </ScrollView>
@@ -97,8 +111,8 @@ const cell = { width: `${100 / 7}%` as const, height: 42, alignItems: 'center' a
 
 function Box({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
   return (
-    <Card style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center' }}>
-      <T small muted numberOfLines={1} style={{ fontSize: 11.5 }}>{label}</T>
+    <Card style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 2, alignItems: 'center' }}>
+      <T small muted numberOfLines={1} style={{ fontSize: 11 }}>{label}</T>
       <T b style={{ fontSize: 22, lineHeight: 28, color: color ?? C.text }}>{value}</T>
       {sub ? <T small muted>{sub}</T> : null}
     </Card>

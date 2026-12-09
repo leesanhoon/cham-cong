@@ -19,6 +19,9 @@ function RootStack() {
         <Stack.Screen name="punch" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="password" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="payslip/[month]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="leave/index" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="leave/new" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="leave/explain" options={{ animation: 'slide_from_right' }} />
       </Stack.Protected>
       <Stack.Protected guard={!authed}>
         <Stack.Screen name="login" />

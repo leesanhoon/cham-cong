@@ -27,7 +27,8 @@ Một hệ thống phục vụ nhiều công ty; dữ liệu mỗi công ty tác
 - **Ca làm & xếp ca:** ca có giờ vào/ra, giờ nghỉ, số phút cho phép trễ; hỗ trợ ca qua đêm; lịch tuần bấm từng ô hoặc áp hàng loạt.
 - **Chấm công:** bắt buộc ảnh chụp. Hợp lệ khi trong bán kính chi nhánh (GPS) hoặc đang bắt wifi công ty. Ngoài vùng → phải ghi lý do và chờ quản lý duyệt. Ứng dụng giả vị trí bị chặn. Mất mạng thì app lưu tạm và gửi sau (tối đa 72 giờ).
 - **Duyệt chấm công:** xem ảnh, khoảng cách, bản đồ, lý do; duyệt/từ chối (từ chối bắt buộc ghi lý do); không tự duyệt cho mình.
-- **Bảng công tháng:** tự tính đủ công, trễ, về sớm, vắng, thiếu chấm; bấm từng ô xem chi tiết + ảnh; xuất Excel 2 sheet (bảng công + chi tiết từng lần chấm).
+- **Nghỉ phép & giải trình:** số ngày phép năm theo BLLĐ 2019 (12 ngày + 1 ngày mỗi 5 năm thâm niên, năm đầu tính theo tháng làm việc theo NĐ 145/2020 Điều 66), chuyển phép sang năm sau có hạn dùng, điều chỉnh tay có lý do. Loại nghỉ sửa được (phép năm, việc riêng có lương Điều 115, không lương, ốm, thai sản, công tác). Nhân viên xin nghỉ cả ngày / nửa buổi trên app (kèm ảnh giấy tờ), xem số phép còn lại, huỷ đơn; giải trình quên chấm / trễ / về sớm ngay từ ngày có vấn đề trong tab Công tháng. Quản lý duyệt hàng loạt trên web, lịch nghỉ tháng; nghỉ hiện trên bảng công (P, ½P, KL…), tổng quan và tự vào bảng lương. Quy tắc + nguồn luật: [docs/nghi-phep.md](docs/nghi-phep.md).
+- **Bảng công tháng:** tự tính đủ công, trễ, về sớm, vắng, thiếu chấm; bấm từng ô xem chi tiết + ảnh; xuất Excel 2 sheet (bảng công có ký hiệu nghỉ, cột nghỉ có lương / không lương / công tác và chú giải + chi tiết từng lần chấm).
 - **Nhật ký thay đổi:** ai sửa gì, lúc nào (chỉ thêm, không sửa/xoá được).
 - **Phân quyền:** chủ hệ thống · admin công ty · quản lý (chỉ thấy phòng mình và phòng con) · nhân viên (chỉ dùng app).
 

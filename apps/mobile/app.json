@@ -71,6 +71,14 @@
           "cameraPermission": "Ứng dụng cần camera để chụp ảnh xác nhận khi chấm công.",
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ứng dụng cần truy cập ảnh để đính kèm giấy tờ vào đơn nghỉ.",
+          "cameraPermission": "Ứng dụng cần camera để chụp ảnh xác nhận khi chấm công.",
+          "microphonePermission": false
+        }
       ]
     ],
     "extra": {

@@ -70,17 +70,17 @@ dependent = `{id,employeeId,name,relation,dob,taxCode,idNumber,fromMonth,toMonth
 - POST /overtime/review `{ids:[], action: approve|reject, minutesApproved?, note?}` — tháng đã chốt lương thì không sửa được
 
 ## Chấm công — quản trị
-- GET /dashboard → `{today, employees, scheduled, onTime, late, notYet:[{id,name,code,color,departmentId,shift}], pending, week:[{date,on,total}], latest:[punch+employee]}`
+- GET /dashboard → `{today, employees, scheduled, onTime, late, notYet:[{id,name,code,color,departmentId,shift}], onLeave:[{id,name,code,color,departmentId,leave}], leavePending, explainPending, pending, week:[{date,on,total}], latest:[punch+employee]}`
 - GET /punches?status=pending|done|all&employeeId=&date= → `[punch + employee{id,code,name,departmentId,color}]`
 - POST /punches/review `{ids[], action:'approve'|'reject', reason?}` (reject bắt buộc reason) → `{updated, skipped}`
 - GET /punches/:id/photo → ảnh jpeg (dùng `?token=` trong <img>)
 - GET /timesheet?month=&departmentId= → `{month,dates[],shifts[],employees:[{id,code,name,departmentId,days:[DaySummary&{date,shiftId}],totals{work,lateCount,lateMin,earlyMin,absent,missing,pending}}]}`
 - GET /timesheet/day?employeeId=&date= → `{summary, shift, punches:[punch+branch]}`
-- GET /timesheet/xlsx?month=&departmentId= (file)
+- GET /timesheet/xlsx?month=&departmentId= (file) — ô ngày dùng ký hiệu chấm công + ký hiệu nghỉ (P, R, KL, Ô, TS, CT, ½P…), cột Nghỉ có lương / Nghỉ KL / Công tác, bảng chú giải tô màu
 - GET /audit?before=ISO → `[{id,at,actorName,action,detail}]` (admin)
 
 punch = `{id,employeeId,workDate,type('in'|'out'),at,time('HH:MM'),shiftId,branchId,distanceM,accuracy,lat,lng,wifiSsid,method('gps'|'wifi'|'none'),status('ok'|'pending'|'approved'|'rejected'),note,offline,hasPhoto,reviewReason,reviewedAt}`
-DaySummary = `{code, work(0|0.5|1), late(phút), early(phút), inMin, outMin (phút từ 00:00 ngày công), pending}`; code ∈ ok, late, absent, noout, noin, working, notyet, pending, off, future, extra
+DaySummary = `{code, work(0|0.5|1), late(phút), early(phút), inMin, outMin (phút từ 00:00 ngày công), pending, leave?:{cell,part,paid,countsAsWork,name}|null, leavePaid?, leaveUnpaid?, excused?}`; code ∈ ok, late, absent, noout, noin, working, notyet, pending, off, future, extra, leave
 (nhãn tiếng Việt + ký hiệu ô: DAY_CODE_LABEL / DAY_CODE_CELL trong packages/shared/src/attendance.ts)
 
 ## App nhân viên (staff trở lên)
@@ -91,3 +91,32 @@ DaySummary = `{code, work(0|0.5|1), late(phút), early(phút), inMin, outMin (ph
 - GET /me/month?month= → `{days[], totals, punches[]}`
 - GET /me/payslips → `[{runId, month, status: chot|da_tra, thucNhan, gross, paidAt, lockedAt}]` mới nhất trước — **chỉ bảng lương đã chốt / đã trả** (nháp không bao giờ hiện), chỉ của chính người đăng nhập (mã NV lấy từ token; admin/quản lý cũng chỉ thấy phiếu của mình)
 - GET /me/payslips/:month (`YYYY-MM`) → `{runId, month, status, company, employee{code,name,title,department,branch,bankName,bankAccount:'•••• 1234'}, payType, insurance, attendance, dependents, congChuan, congThucTe, gross, bhNld, thueTncn, khauTruKhac, tamUng, thucNhan, lines[{group,label,detail,amount}], adjustments[{type,amount,taxable,note}]}` — tháng nháp / không có dòng / công ty khác → 404. Không trả CCCD, MST, số BHXH, lương cơ bản. Công ty tắt cài đặt `staffPayslips` → 403 `{code:'PAYSLIPS_OFF'}`. Không ghi nhật ký (chỉ đọc)
+
+## Nghỉ phép & giải trình — quy tắc: [nghi-phep.md](nghi-phep.md)
+Nhân viên (staff trở lên, chỉ dữ liệu của mình):
+- GET /me/leave?year= → `{year, today, balance, types[], requests[], explanations[], settings:{explainWindowDays, explainMonthlyLimit, allowNegative}, explainUsedThisMonth}`
+- GET /leave/preview?from=&to=&part=full|am|pm → `{dates:[{date,w}], days}` — chỉ ngày có ca, bỏ ngày nghỉ hằng tuần + lễ (quản lý thêm `&employeeId=`)
+- POST /me/leave — JSON `{leaveTypeId, fromDate, toDate, part, reason}` hoặc multipart `data`=JSON + `file` (ảnh/PDF ≤ 10 MB; bắt buộc nếu loại `requiresDocument`). 400 khi không đủ phép / vượt tối đa mỗi lần / không có ngày làm việc; 409 trùng ngày
+- POST /me/leave/:id/cancel — chờ duyệt: luôn huỷ được; đã duyệt: chỉ trước ngày bắt đầu
+- POST /me/explanations `{workDate, type: quen_vao|quen_ra|tre_som|loi_thiet_bi, inTime?, outTime?, reason}` — trong `explainWindowDays` ngày gần nhất, không ngày tương lai, không tháng đã chốt; trùng loại cùng ngày → 409; vượt giới hạn tháng → vẫn tạo, `overLimit: true`
+- POST /me/explanations/:id/cancel (chỉ khi chờ duyệt)
+- GET /leave/requests/:id/file — file đính kèm (chủ đơn hoặc quản lý trong phạm vi)
+
+Quản lý (phạm vi phòng mình, không tự duyệt cho mình) / admin:
+- GET /leave/types (staff) · POST /leave/types · PUT /leave/types/:id · POST /leave/types/defaults (admin)
+- GET /leave/settings (manager) · PUT /leave/settings (admin) `{baseDays, carryOver, carryExpiry:'MM-DD', allowNegative, explainWindowDays, explainMonthlyLimit}` (từng phần)
+- GET /leave/requests?status=pending|approved|done|all&month=&employeeId=&typeId=&departmentId= → `[request + employee + type, remaining, locked, self]`
+- POST /leave/requests — tạo hộ (như /me/leave + `employeeId`, `approve?`)
+- POST /leave/review `{ids[], action: approve|reject, reason?}` → `{updated, skipped:[{id,reason}]}` (gửi 1 id bị chặn → 400/403/404/409 rõ lý do)
+- POST /leave/requests/:id/cancel — admin/quản lý huỷ cả đơn đã duyệt (trừ tháng đã chốt lương)
+- GET /leave/calendar?month=&departmentId= → `{month, days:[{date, holiday, items:[{requestId,status,part,employee,type}]}]}`
+- GET /leave/balances?year=&departmentId= → `{year, settings, rows:[{employee, balance}]}`
+- POST /leave/balances/:employeeId/adjust `{year, days(±, bước 0,5), reason}` (admin)
+- GET /leave/employees/:id?year= → `{employee, year, balance, requests[], adjustments[], explanations[]}`
+- GET /explanations?status=pending|done|all&month= → `[explanation + employee, self, punches:[{type,time,source,status}]]`
+- POST /explanations/review `{ids[], action, reason?}` — duyệt quên chấm / lỗi thiết bị tạo lần chấm mới `source:'giai_trinh'` (không sửa lần chấm gốc)
+
+balance = `{year, entitlement, base, seniority, months, prorated, carried, carriedUsable, carriedExpired, carryExpiry, adjustments, used, pending, remaining}`
+request = `{id, employeeId, leaveTypeId, fromDate, toDate, part, partLabel, days, dates:[{date,w}], reason, status: pending|approved|rejected|cancelled, hasFile, mime, originalName, reviewedBy, reviewedAt, reviewReason, cancelledAt, createdAt, type?}`
+explanation = `{id, employeeId, workDate, type, typeLabel, inTime, outTime, reason, status, overLimit, punchIds[], reviewedBy, reviewedAt, reviewReason, createdAt}`
+Mọi thao tác ghi nhật ký (`leave.*`, `leave_type.*`, `explanation.*`). Đơn/giải trình chạm tháng đã chốt lương → 409.

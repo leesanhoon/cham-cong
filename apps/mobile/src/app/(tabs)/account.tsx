@@ -49,6 +49,11 @@ export default function Account() {
         ))}
       </Card>
       <Card style={{ marginTop: 12 }}>
+        <Pressable onPress={() => router.push('/leave')} testID="acc-leave" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 1, borderBottomColor: C.line2 }}>
+          <Ionicons name="document-text-outline" size={20} color={C.brand} />
+          <T b="semi" style={{ flex: 1 }}>Đơn từ: nghỉ phép, giải trình</T>
+          <Ionicons name="chevron-forward" size={18} color={C.muted} />
+        </Pressable>
         <Pressable onPress={() => router.push('/password')} testID="change-password" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
           <Ionicons name="key-outline" size={20} color={C.brand} />
           <T b="semi" style={{ flex: 1 }}>Đổi mật khẩu</T>

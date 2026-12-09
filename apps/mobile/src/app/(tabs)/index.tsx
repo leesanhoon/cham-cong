@@ -130,6 +130,12 @@ export default function Home() {
       ))}
       {myQueue.length ? <Notice icon="cloud-upload-outline" title={`${myQueue.length} lần chấm đang lưu tạm`} sub="sẽ tự gửi khi có mạng" /> : null}
 
+      <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 12 }}>
+        <QuickBtn icon="sunny-outline" label="Xin nghỉ" onPress={() => router.push('/leave/new')} testID="home-leave" />
+        <QuickBtn icon="create-outline" label="Giải trình" onPress={() => router.push('/leave/explain')} testID="home-explain" />
+        <QuickBtn icon="document-text-outline" label="Đơn từ" onPress={() => router.push('/leave')} testID="home-requests" />
+      </View>
+
       <View style={{ padding: 16 }}>
         <H3>Hoạt động hôm nay</H3>
         {myQueue.length || d?.punches.length ? (
@@ -140,6 +146,15 @@ export default function Home() {
         ) : <T small muted>Chưa chấm công hôm nay.</T>}
       </View>
     </ScrollView>
+  );
+}
+
+function QuickBtn({ icon, label, onPress, testID }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable onPress={onPress} testID={testID} accessibilityRole="button" style={({ pressed }) => [{ flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingVertical: 12, alignItems: 'center', gap: 4 }, pressed && { opacity: 0.8 }]}>
+      <Ionicons name={icon} size={22} color={C.brand} />
+      <T b="semi" small>{label}</T>
+    </Pressable>
   );
 }
 

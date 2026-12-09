@@ -261,7 +261,7 @@ export class AttendanceController {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Bảng công', { views: [{ state: 'frozen', xSplit: 3, ySplit: 3 }] });
     ws.addRow([`BẢNG CHẤM CÔNG THÁNG ${month.slice(5)}/${month.slice(0, 4)} — ${tenant?.name ?? ''}`]).font = { bold: true, size: 14 };
     ws.addRow([]);
-    const head = ['Mã NV', 'Họ tên', 'Phòng ban', ...ts.dates.map((d) => d.slice(8)), 'Ngày công', 'Nghỉ có lương', 'Nghỉ không lương', 'Công tác', 'Số lần trễ', 'Phút trễ', 'Phút về sớm', 'Vắng', 'Thiếu chấm', 'Chờ duyệt'];
+    const head = ['Mã NV', 'Họ tên', 'Phòng ban', ...ts.dates.map((d) => d.slice(8)), 'Ngày công', 'Nghỉ có lương', 'Nghỉ KL', 'Công tác', 'Số lần trễ', 'Phút trễ', 'Phút về sớm', 'Vắng', 'Thiếu chấm', 'Chờ duyệt'];
     const hr = ws.addRow(head); hr.font = { bold: true }; hr.alignment = { horizontal: 'center' };
     const fill = (c: string) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } }) as ExcelJS.Fill;
     for (const e of ts.employees) {
@@ -270,8 +270,19 @@ export class AttendanceController {
         if (d.leave) c.fill = fill(d.leave.paid || d.leave.countsAsWork ? 'FFDDF4EC' : 'FFF2F4F7'); else if (d.code === 'late') c.fill = fill('FFFFF1D6'); else if (d.code === 'absent') c.fill = fill('FFFDE2E2'); else if (d.code === 'pending') c.fill = fill('FFE0EBFF'); else if (d.code === 'noout' || d.code === 'noin') c.fill = fill('FFFFF7E6'); });
     }
     ws.getColumn(1).width = 10; ws.getColumn(2).width = 26; ws.getColumn(3).width = 22; ts.dates.forEach((_, i) => (ws.getColumn(4 + i).width = 4));
-    ws.addRow([]); ws.addRow(['Ký hiệu: X đủ công · T trễ/về sớm · ½ thiếu 1 lần chấm · V vắng · ? chờ duyệt · + ngoài lịch']);
-    ws.addRow(['Nghỉ: ' + Object.entries(LEAVE_CELL_LABEL).map(([k, v]) => `${k} ${v.toLowerCase()}`).join(' · ') + ' · ½P… nghỉ nửa ngày']);
+    const tc = 4 + ts.dates.length; for (let i = 0; i < 10; i++) ws.getColumn(tc + i).width = 10;
+    hr.eachCell((c, n) => { if (n >= tc) c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; }); hr.height = 32;
+    // Chú giải: mỗi ký hiệu 1 ô tô màu như trong bảng + diễn giải
+    ws.addRow([]); ws.addRow(['Ký hiệu']).font = { bold: true };
+    const legend: [string, string, string | null][] = [
+      ['X', 'Đủ công', null], ['T', 'Đi trễ / về sớm', 'FFFFF1D6'], ['½', 'Thiếu 1 lần chấm (vào hoặc ra)', 'FFFFF7E6'], ['V', 'Vắng không phép', 'FFFDE2E2'], ['?', 'Chấm công chờ duyệt', 'FFE0EBFF'], ['+', 'Chấm ngoài lịch', null],
+      ...Object.entries(LEAVE_CELL_LABEL).map(([k, v]) => [k, v + (k === 'CT' ? ' (tính công đi làm)' : ''), k === 'KL' || k === 'Ô' || k === 'TS' ? 'FFF2F4F7' : 'FFDDF4EC'] as [string, string, string]),
+      ['½P', 'Nghỉ nửa ngày (½ + ký hiệu loại nghỉ; nửa còn lại tính theo giờ chấm)', 'FFDDF4EC'],
+    ];
+    for (const [k, label, color] of legend) {
+      const lr = ws.addRow(['', k, label]); const c = lr.getCell(2); c.alignment = { horizontal: 'center' }; c.font = { bold: true }; if (color) c.fill = fill(color);
+    }
+    ws.addRow(['', '', 'Nghỉ có lương = phép năm + việc riêng có lương (tính vào công hưởng lương) · Nghỉ KL = không lương / ốm / thai sản (BHXH chi trả) · Công tác = ngày đi công tác (đã gồm trong Ngày công)']);
     const det = wb.addWorksheet('Chi tiết chấm');
     det.addRow(['Mã NV', 'Họ tên', 'Ngày công', 'Loại', 'Giờ', 'Ca', 'Chi nhánh', 'Khoảng cách (m)', 'Wifi', 'Cách xác nhận', 'Trạng thái', 'Ghi chú', 'Gửi chậm']).font = { bold: true };
     const em = new Map(ts.employees.map((e) => [e.id, e])); const sm = new Map(ts.shifts.map((s) => [s.id, s.code]));
