@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App nhân viên · Chấm Công (bản mẫu)</title>
+<script>if(location.protocol==='http:'&&location.hostname==='chamcong.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
+<link rel="preload" href="fonts/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=1796798940"><link rel="stylesheet" href="base.css?v=1796798940">
+<style>
+body{background:radial-gradient(circle at 30% 20%,#dff3ef,#eef1f6 60%);min-height:100vh}
+.stage{display:flex;gap:36px;justify-content:center;align-items:flex-start;padding:28px 20px 60px;flex-wrap:wrap}
+.phone{width:390px;height:800px;border-radius:52px;background:#111;padding:13px;box-shadow:0 30px 80px rgba(0,0,0,.25),inset 0 0 0 2px #333;position:relative;flex:none}
+.screen{width:100%;height:100%;border-radius:40px;overflow:hidden;background:#f4f6fa;position:relative;display:flex;flex-direction:column}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:110px;height:30px;background:#111;border-radius:20px;z-index:20}
+.sbar{height:46px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px;font-size:13px;font-weight:700;z-index:10}
+.scr{flex:1;overflow:auto;position:relative}
+.tabbar{flex:none;display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 6px 18px}
+.tabbar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer;padding:4px}
+.tabbar button span{font-size:20px;filter:grayscale(1);opacity:.6}
+.tabbar button.on{color:var(--brand);font-weight:700}.tabbar button.on span{filter:none;opacity:1}
+.hero{background:linear-gradient(160deg,#0f766e,#14b8a6);color:#fff;padding:14px 20px 70px;border-radius:0 0 28px 28px}
+.hero .clock{font-size:46px;font-weight:700;letter-spacing:1px;line-height:1.1;margin-top:10px}
+.sh-card{margin:-52px 16px 0;padding:16px}
+.big{width:170px;height:170px;border-radius:50%;border:0;cursor:pointer;color:#fff;font-weight:800;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:18px auto 6px;box-shadow:0 12px 30px rgba(15,118,110,.35),inset 0 -6px 0 rgba(0,0,0,.12);background:radial-gradient(circle at 35% 30%,#2dd4bf,#0f766e);transition:transform .1s}
+.big:active{transform:scale(.97)}.big.out{background:radial-gradient(circle at 35% 30%,#fbbf24,#d97706);box-shadow:0 12px 30px rgba(217,119,6,.35),inset 0 -6px 0 rgba(0,0,0,.12)}
+.big.done{background:#cbd5e1;box-shadow:none;cursor:default}
+.big small{font-weight:500;font-size:12px;opacity:.9}
+.pad16{padding:16px}
+.tl{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2);align-items:center}
+.full{position:absolute;inset:46px 0 0 0;background:#f4f6fa;z-index:15;display:flex;flex-direction:column}
+.full .hd{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);background:#fff}
+.full .bd{flex:1;overflow:auto;padding:16px}
+.cam{position:relative;background:#000;border-radius:20px;overflow:hidden;aspect-ratio:3/4}
+.cam video,.cam img{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .oval{position:absolute;left:50%;top:44%;width:62%;height:62%;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.8);border-radius:50%}
+.cam .stamp{position:absolute;left:10px;bottom:10px;right:10px;color:#fff;font-size:11px;text-shadow:0 1px 3px #000;transform:none}
+.shutter{width:70px;height:70px;border-radius:50%;border:5px solid #fff;background:#0f766e;box-shadow:0 0 0 3px #0f766e;cursor:pointer;display:block;margin:14px auto 0}
+.check{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);margin-bottom:8px}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;color:#fff}
+.spin{width:22px;height:22px;border:3px solid #cbd5e1;border-top-color:var(--brand);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ctrl{width:min(380px,100%)}
+.ctrl .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#fff}
+.ctrl .opt:hover{border-color:var(--brand-2)}
+.ctrl .opt input{margin-top:4px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.cal div{padding:6px 0;border-radius:8px}
+.cal .h{color:var(--muted);font-weight:600}
+.dot{display:block;width:6px;height:6px;border-radius:50%;margin:2px auto 0}
+.offline-bar{background:#7c2d12;color:#fff;font-size:12px;text-align:center;padding:4px}
+.notice{margin:12px 16px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;gap:10px;align-items:center}
+@media (max-width:460px){.stage{padding:0;gap:0}.phone{width:100vw;height:100svh;border-radius:0;padding:0;box-shadow:none}.screen{border-radius:0}.notch{display:none}.ctrl{padding:16px}}
+</style></head>
+<body>
+<div class="stage">
+ <div class="phone"><div class="screen" id="screen"><div class="notch"></div><div class="sbar"><span id="sb-time">9:41</span><span id="sb-ic">📶 🔋</span></div><div id="offbar"></div><div class="scr" id="scr"></div><div class="tabbar" id="tabbar"></div></div></div>
+ <div class="ctrl stack">
+  <div><span class="proto-badge">Bản mẫu · dữ liệu giả</span><h2 style="margin-top:8px">App nhân viên</h2><p class="muted" style="margin:0">Bản thật là app Android/iPhone (Expo). Ở đây mô phỏng trong khung điện thoại; ô bên dưới giả lập vị trí để bạn thử các tình huống.</p></div>
+  <div class="card pad"><h3>Giả lập: bạn đang ở đâu?</h3><div id="scen"></div></div>
+  <div class="card pad"><label class="row between"><span><b>Mất mạng</b><div class="small muted">App lưu tạm, có mạng tự gửi lại</div></span><span class="switch"><input type="checkbox" id="net"><span></span></span></label></div>
+  <div class="card pad small"><b>Thử nhanh:</b><ol style="margin:6px 0 0;padding-left:18px"><li>Đăng nhập → bấm <b>Vào ca</b> → chụp ảnh.</li><li>Chọn “Quán cà phê cách 1,2 km” rồi chấm → thành <b>chờ duyệt</b>.</li><li>Mở <a href="admin.html#appr" target="_blank">web quản trị › Duyệt chấm công</a> (cùng trình duyệt) để thấy lần chấm vừa rồi.</li></ol></div>
+  <div class="row"><a class="btn" href="index.html">← Trang đầu</a><a class="btn" href="admin.html" target="_blank">Mở web quản trị</a></div>
+ </div>
+</div>
+<script src="data.js?v=1796798940"></script><script src="ui.js?v=1796798940"></script><script src="app.js?v=1796798940"></script>
+</body></html>

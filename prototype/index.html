@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chấm Công · Bản mẫu phần mềm chấm công nhiều công ty</title>
+<meta name="description" content="Bản mẫu phần mềm chấm công SaaS: web quản trị, app nhân viên chấm công GPS/wifi + selfie, nhiều công ty dùng chung, dữ liệu tách riêng.">
+<script>if(location.protocol==='http:'&&location.hostname==='chamcong.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
+<link rel="preload" href="fonts/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=1796798940"><link rel="stylesheet" href="base.css?v=1796798940">
+<style>
+.wrapx{max-width:1180px;margin:0 auto;padding:0 24px}
+header.top{background:#fff;border-bottom:1px solid var(--line)}
+header.top .wrapx{display:flex;align-items:center;gap:12px;height:64px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#14b8a6,#0f766e);display:grid;place-items:center;color:#fff;font-weight:800}
+.hero{padding:42px 0 26px}
+.hero h1{font-size:34px;max-width:760px}
+.hero p{font-size:16px;color:#475467;max-width:760px}
+.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}
+.door{padding:22px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;transition:transform .12s,box-shadow .12s}
+.door:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(16,24,40,.12)}
+.door .ic{font-size:30px}
+.door ul{margin:4px 0 8px;padding-left:18px;color:#475467}
+.door .btn{align-self:flex-start;margin-top:auto}
+section.blk{padding:26px 0}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.how .card{padding:16px}
+.how b.n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;margin-bottom:6px}
+#owner{display:none}
+.owner-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+footer{padding:26px 0 50px;color:var(--muted);font-size:13px}
+@media (max-width:900px){.doors,.how,.owner-stats{grid-template-columns:1fr 1fr}.hero h1{font-size:26px}}
+@media (max-width:600px){.doors,.how,.owner-stats{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header class="top"><div class="wrapx"><div class="logo">CC</div><b style="font-size:17px">Chấm Công</b><span class="proto-badge">Bản mẫu · dữ liệu giả</span><div class="grow"></div><button class="btn sm" id="reset">↺ Làm mới dữ liệu thử</button></div></header>
+<main class="wrapx">
+ <div class="hero"><h1>Phần mềm chấm công cho nhiều công ty — thay bảng Excel</h1>
+  <p>Một hệ thống dùng chung, mỗi công ty khách có tài khoản và dữ liệu <b>tách riêng hoàn toàn</b>. Nhân viên chấm công bằng điện thoại (kiểm tra vị trí GPS / wifi công ty + chụp ảnh), HR xem bảng công tự tính và xuất Excel.</p>
+  <p class="small muted">Đây là bản mẫu để duyệt giao diện và cách dùng. Dữ liệu là giả, lưu trong trình duyệt của bạn; mở web quản trị và app trên cùng trình duyệt sẽ thấy chung dữ liệu.</p></div>
+ <div class="doors">
+  <a class="card door" href="#owner" id="go-owner"><span class="ic">🛡️</span><h3>Trang chủ hệ thống</h3><span class="muted">Dành cho bạn — người bán phần mềm.</span><ul><li>Danh sách công ty khách, gói dịch vụ</li><li>Tạo công ty mới, khoá / mở khoá</li><li>Không xem được dữ liệu chấm công của khách</li></ul><span class="btn primary">Mở ↓</span></a>
+  <a class="card door" href="admin.html"><span class="ic">🖥️</span><h3>Web quản trị công ty</h3><span class="muted">Dành cho HR / admin và trưởng phòng của từng công ty khách.</span><ul><li>Nhân viên, phòng ban, chi nhánh</li><li>Ca làm việc, xếp ca theo tuần</li><li>Duyệt chấm ngoài vùng, bảng công, nhập/xuất Excel</li></ul><span class="btn primary">Mở web quản trị →</span></a>
+  <a class="card door" href="app.html"><span class="ic">📱</span><h3>App nhân viên</h3><span class="muted">Mô phỏng app điện thoại (bản thật: Android + iPhone).</span><ul><li>Bấm vào ca / ra ca, kiểm GPS + wifi</li><li>Chụp selfie (dùng camera thật nếu có)</li><li>Lịch ca, công tháng, chấm khi mất mạng</li></ul><span class="btn primary">Mở app →</span></a>
+ </div>
+
+ <section class="blk"><h2>Một lần chấm công diễn ra thế nào</h2><div class="how">
+  <div class="card"><b class="n">1</b><h3>Bấm “Vào ca”</h3><p class="small muted">App lấy giờ của máy chủ (không dùng giờ điện thoại để tránh chỉnh giờ).</p></div>
+  <div class="card"><b class="n">2</b><h3>Kiểm tra vị trí</h3><p class="small muted">Trong bán kính chi nhánh <b>hoặc</b> đang bắt wifi công ty → hợp lệ. Phát hiện app giả vị trí → chặn.</p></div>
+  <div class="card"><b class="n">3</b><h3>Chụp selfie</h3><p class="small muted">Chỉ camera trước, không chọn ảnh có sẵn. Ảnh lưu kèm giờ và vị trí.</p></div>
+  <div class="card"><b class="n">4</b><h3>Ngoài vùng → chờ duyệt</h3><p class="small muted">Nhân viên ghi lý do, quản lý xem ảnh + bản đồ rồi duyệt / từ chối.</p></div>
+ </div></section>
+
+ <section class="blk" id="owner"><div class="row between wrap" style="margin-bottom:12px"><div><h2 style="margin:0">🛡️ Trang chủ hệ thống</h2><span class="muted small">Đăng nhập: chủ hệ thống (Hoon). Chỉ thấy thông tin tài khoản công ty, không thấy dữ liệu chấm công.</span></div><button class="btn primary" id="add-t">+ Tạo công ty khách</button></div>
+  <div class="owner-stats" id="ostats"></div>
+  <div class="card tbl-wrap"><table class="table"><thead><tr><th>Công ty</th><th>Mã đăng nhập</th><th>Gói</th><th>Nhân viên</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr></thead><tbody id="tlist"></tbody></table></div>
+  <div class="iso" style="margin-top:12px">Dữ liệu mỗi công ty được khoá 2 lớp: code backend luôn lọc theo công ty của người đăng nhập, và database (Postgres) tự chặn đọc/ghi sai công ty kể cả khi code có lỗi. Muốn hỗ trợ khách, chủ hệ thống phải được admin công ty đó <b>cấp quyền hỗ trợ có thời hạn</b>.</div>
+  <div class="soon small" style="margin-top:12px"><b>Sắp có:</b> gói cước theo số nhân viên, dùng thử 14 ngày, nhắc gia hạn, thanh toán tự động.</div>
+ </section>
+</main>
+<footer class="wrapx">Bản mẫu · Chấm Công · ${new Date().getFullYear()}</footer>
+<script src="data.js?v=1796798940"></script><script src="ui.js?v=1796798940"></script>
+<script>
+(function(){const{esc,$,$$,toast,dialog}=UI;let S=CC.Store.load();
+document.querySelector('footer').textContent='Bản mẫu · Chấm Công · '+new Date().getFullYear();
+const ST={active:['Đang dùng','ok'],trial:['Dùng thử','info'],locked:['Đã khoá','bad']};
+function draw(){S=CC.Store.load();const act=S.tenants.filter(t=>t.status!=='locked');const emp=S.tenants.reduce((a,t)=>a+S.data[t.id].employees.filter(e=>e.status==='active').length,0);
+ $('#ostats').innerHTML=[['Công ty khách',S.tenants.length],['Đang hoạt động',act.length],['Đang dùng thử',S.tenants.filter(t=>t.status==='trial').length],['Tổng nhân viên',emp]].map(([k,v])=>`<div class="card pad"><span class="muted small">${k}</span><b style="display:block;font-size:24px">${v}</b></div>`).join('');
+ $('#tlist').innerHTML=S.tenants.map(t=>{const n=S.data[t.id].employees.filter(e=>e.status==='active').length;const[l,k]=ST[t.status];return`<tr><td><b>${esc(t.name)}</b><div class="small muted">${esc(t.contact||'')} · ${esc(t.phone||'')}</div></td><td><code>${esc(t.code)}</code></td><td>${esc(t.plan)}</td><td>${n}</td><td>${UI.fmtDate(t.createdAt)}</td><td><span class="badge ${k}">${l}</span></td>
+  <td class="right nowrap">${t.status!=='locked'?`<a class="btn sm" href="admin.html?cty=${t.code}" target="_blank">Mở web công ty</a> <button class="btn sm danger" data-lock="${t.id}">Khoá</button>`:`<button class="btn sm ok" data-unlock="${t.id}">Mở khoá</button>`}</td></tr>`}).join('');
+ $$('[data-lock]').forEach(b=>b.onclick=()=>{const t=S.tenants.find(x=>x.id===b.dataset.lock);dialog({title:'Khoá công ty '+t.short+'?',danger:true,ok:'Khoá',html:'<p>Toàn bộ nhân viên và admin của công ty này không đăng nhập được. Dữ liệu vẫn giữ nguyên, mở khoá là dùng lại được.</p>',onOk(){t.status='locked';CC.Store.save(S);draw();toast('Đã khoá '+t.short)}})});
+ $$('[data-unlock]').forEach(b=>b.onclick=()=>{const t=S.tenants.find(x=>x.id===b.dataset.unlock);t.status='active';CC.Store.save(S);draw();toast('Đã mở khoá '+t.short,'ok')});
+}
+$('#add-t').onclick=()=>dialog({title:'Tạo công ty khách mới',ok:'Tạo công ty',html:`<div class="stack"><div class="field"><label>Tên công ty</label><input class="input" id="n-name" placeholder="Công ty TNHH ..."></div>
+  <div class="grid2"><div class="field"><label>Mã đăng nhập (viết liền)</label><input class="input" id="n-code" style="text-transform:uppercase" placeholder="VD: MINHPHAT"></div><div class="field"><label>Gói</label><select class="input" id="n-plan"><option>Dùng thử</option><option>Tiêu chuẩn</option><option>Doanh nghiệp</option></select></div></div>
+  <div class="grid2"><div class="field"><label>Admin: họ tên</label><input class="input" id="n-adm"></div><div class="field"><label>Admin: SĐT</label><input class="input" id="n-ph"></div></div>
+  <p class="small muted">Hệ thống tạo sẵn 1 chi nhánh, 1 phòng ban, ca hành chính 08:00–17:00 và gửi link đăng nhập cho admin.</p></div>`,
+ onOk(d){const g=id=>d.querySelector('#'+id).value.trim();const name=g('n-name'),code=g('n-code').toUpperCase().replace(/[^A-Z0-9]/g,''),adm=g('n-adm'),ph=g('n-ph').replace(/\D/g,'');
+  if(!name||!code||!adm){toast('Nhập đủ tên, mã và admin','bad');return false}if(S.tenants.some(t=>t.code===code)){toast('Mã '+code+' đã có công ty dùng','bad');return false}if(!/^0\d{9}$/.test(ph)){toast('SĐT admin 10 số','bad');return false}
+  const id='t'+Date.now();const plan=g('n-plan');S.tenants.push({id,code,name,short:name.replace(/^(Công ty|Cty)\s*(TNHH|CP|cổ phần)?\s*/i,'')||name,plan,status:plan==='Dùng thử'?'trial':'active',createdAt:CC.ymd(new Date()),contact:adm,phone:ph,employees:1});
+  S.data[id]={branches:[{id:'b1',name:'Trụ sở chính',address:'(chưa nhập)',lat:10.7769,lng:106.7009,radius:100,wifi:[]}],depts:[{id:'d1',name:'Ban Giám đốc',parent:null,head:id+'-e1'}],
+   shifts:[{id:'s1',code:'HC',name:'Hành chính',start:'08:00',end:'17:00',breakMin:60,grace:5,overnight:false,color:'#0f766e'}],
+   employees:[{id:id+'-e1',code:code.slice(0,2)+'0001',name:adm,gender:'Nam',phone:ph,email:'',dob:'1990-01-01',dept:'d1',branch:'b1',title:'Quản trị',joined:CC.ymd(new Date()),status:'active',color:'#0f766e',role:'admin',appActive:false,rot:0}],
+   sched:{},records:[],audit:[{at:CC.ymd(new Date())+' 00:00',who:'Chủ hệ thống',what:'Tạo công ty '+name}]};
+  CC.Store.save(S);draw();toast('Đã tạo '+name+' · mã '+code,'ok')}});
+$('#go-owner').onclick=e=>{e.preventDefault();$('#owner').style.display='block';$('#owner').scrollIntoView({behavior:'smooth'})};
+if(location.hash==='#owner')$('#owner').style.display='block';
+$('#reset').onclick=()=>dialog({title:'Làm mới dữ liệu thử?',ok:'Làm mới',html:'<p>Xoá mọi thay đổi bạn đã thử, quay về dữ liệu ban đầu.</p>',onOk(){S=CC.Store.reset();draw();toast('Đã làm mới dữ liệu','ok')}});
+draw();})();
+</script>
+</body></html>
