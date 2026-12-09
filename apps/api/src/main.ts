@@ -5,6 +5,7 @@ import express from 'express';
 import * as path from 'path';
 import { existsSync } from 'fs';
 import { AppModule } from './app.module';
+import { mountDownloads } from './downloads';
 
 const WEB_DIR = process.env.WEB_DIR || path.join(__dirname, '../../web/out');
 const APP_DIR = process.env.APP_WEB_DIR || path.join(__dirname, '../../mobile/dist');
@@ -17,6 +18,8 @@ async function bootstrap() {
   app.disable('x-powered-by');
   const http = app.getHttpAdapter().getInstance() as express.Express;
   const longCache = (res: express.Response, p: string) => { if (p.includes('/_next/static/') || p.includes('/_expo/static/')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); };
+  // Trang tải app nhân viên ở /tai/ (APK Android + hướng dẫn iPhone + QR)
+  mountDownloads(http);
   // App nhân viên (Expo web) ở /app — đường dẫn không có file thì trả index.html (SPA)
   if (existsSync(APP_DIR)) {
     http.use('/app', express.static(APP_DIR, { extensions: ['html'], setHeaders: longCache }));

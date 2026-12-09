@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, errMsg } from '@/lib/api';
 import { lastLogin, useAuth } from '@/lib/auth';
@@ -84,6 +85,16 @@ export default function LoginScreen() {
             <T small muted style={{ textAlign: 'center' }}>
               {mode === 'activate' ? 'Chưa có mã kích hoạt? Liên hệ phòng nhân sự (HR).' : 'Quên mật khẩu? Nhờ HR cấp lại mã kích hoạt rồi chọn “Kích hoạt lần đầu”.'}
             </T>
+            {Platform.OS === 'web' && (
+              <Pressable testID="get-app" onPress={() => { window.location.href = '/tai/'; }} style={{ marginTop: 6, backgroundColor: C.brandSoft, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Ionicons name="download-outline" size={22} color={C.brand} />
+                <View style={{ flex: 1 }}>
+                  <T b="semi" style={{ color: C.brand }}>Tải app về điện thoại</T>
+                  <T small muted>Android: cài file APK · iPhone: thêm vào màn hình chính</T>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={C.brand} />
+              </Pressable>
+            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
