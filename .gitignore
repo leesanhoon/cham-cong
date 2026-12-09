@@ -8,3 +8,5 @@ out
 apps/api/data
 .expo
 web-build
+apps/mobile/dist
+apps/mobile/.expo

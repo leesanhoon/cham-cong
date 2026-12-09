@@ -13,7 +13,7 @@ Một hệ thống phục vụ nhiều công ty; dữ liệu mỗi công ty tác
 |---|---|---|
 | Máy chủ API (NestJS + Prisma + PostgreSQL) | `apps/api` | ✅ chạy, 13 bài kiểm thử đạt |
 | Web quản trị (Next.js, xuất tĩnh) | `apps/web` | ✅ chạy, đã kiểm trên trình duyệt |
-| App nhân viên (Expo / React Native) | `apps/mobile` | 🚧 đang làm |
+| App nhân viên (Expo SDK 54 / React Native) | `apps/mobile` | ✅ bản web chạy ở `/app`, đã kiểm trên trình duyệt (chấm trong vùng, ngoài vùng → chờ duyệt, mất mạng → lưu tạm rồi tự gửi). Bản Android/iOS chưa build |
 | Code dùng chung (kiểu dữ liệu, kiểm tra đầu vào, tính công) | `packages/shared` | ✅ |
 
 ## Tính năng
@@ -73,6 +73,20 @@ Máy chủ tự phục vụ web quản trị ở `/` nếu có `apps/web/out`, v
 
 **Sửa giao diện web có tải lại nóng:** `NEXT_PUBLIC_API=http://127.0.0.1:8099/api pnpm --filter @cc/web dev` → http://127.0.0.1:3100
 
+### App nhân viên
+
+```bash
+cd apps/mobile
+npx expo export -p web     # xuất bản web ra apps/mobile/dist → API phục vụ ở /app (khởi động lại API nếu trước đó chưa có dist)
+npx expo start --web       # sửa giao diện có tải lại nóng (gọi API theo EXPO_PUBLIC_API_URL, vd http://127.0.0.1:8099/api)
+npx tsc --noEmit           # kiểm tra kiểu
+```
+
+- Đăng nhập: mã công ty + SĐT + mật khẩu (dữ liệu mẫu: `demo1234`), hoặc tab “Kích hoạt lần đầu” với mã 6 số do HR cấp.
+- Chấm công: lấy GPS (chặn app giả vị trí), đọc wifi (chỉ trên điện thoại), chụp ảnh camera trước, nén ~480px rồi gửi `POST /api/me/punch`. Ngoài bán kính chi nhánh thì phải ghi lý do → “chờ duyệt” ở trang Duyệt chấm công.
+- Mất mạng: lần chấm lưu trên máy (kèm giờ bấm) và tự gửi khi có mạng lại; máy chủ nhận trễ tối đa 72 giờ.
+- Bản web dùng API cùng máy chủ (`/api`); bản điện thoại dùng `EXPO_PUBLIC_API_URL`, mặc định `https://chamcong-app.tanninh.id.vn/api`.
+
 **Kiểm thử:** `pnpm test`. Chạy trên database riêng `chamcong_test` và một API tạm ở cổng ngẫu nhiên, không đụng dữ liệu đang dùng.
 
 ### Tài khoản mẫu (sau khi seed)
@@ -95,7 +109,7 @@ Mật khẩu chủ hệ thống đặt bằng `OWNER_PASSWORD` khi seed. Trên b
 apps/
   api/        NestJS: src/*.controller.ts (API), prisma/ (schema + migration RLS), test/
   web/        Next.js App Router, output: 'export' — app/(admin)/* là các trang quản trị
-  mobile/     Expo (đang làm)
+  mobile/     Expo Router: src/app/ (màn hình), src/lib/ (API, đăng nhập, hàng đợi offline, GPS/wifi/ảnh)
 packages/
   shared/     zod schema, hàm giờ VN (UTC+7), tính công 1 ngày (summarizeDay)
 prototype/    bản mẫu HTML/JS tĩnh đã được duyệt giao diện
