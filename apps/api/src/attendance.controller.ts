@@ -209,7 +209,7 @@ export class AttendanceController {
       if (p.role === 'manager') { const scope = await deptScope(tx, p); const e = await tx.employee.findFirst({ where: { id: r.employeeId, ...empWhere(scope) } }); if (!e) throw new ForbiddenException(); }
       const file = path.join(DATA_DIR, 'photos', r.photoPath);
       if (!file.startsWith(path.join(DATA_DIR, 'photos', p.tid!))) throw new ForbiddenException();
-      res.setHeader('Cache-Control', 'private, max-age=86400'); res.type('jpeg'); res.send(await fs.readFile(file));
+      res.setHeader('Cache-Control', 'private, max-age=3600'); res.type('jpeg'); res.send(await fs.readFile(file));
     });
   }
 

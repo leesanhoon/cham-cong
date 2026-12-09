@@ -38,7 +38,7 @@ export async function api<T = unknown>(path: string, o: Opts = {}): Promise<T> {
 
 /** URL có ?token= để dùng trực tiếp trong <img> / link tải */
 export const authUrl = (path: string, k: Kind = 'emp') => API_BASE + path + (path.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(getToken(k) || '');
-export const photoUrl = (punchId: string) => authUrl(`/punches/${punchId}/photo`);
+export const photoUrl = (punchId: string) => authUrl(`/punches/${punchId}/photo?v=2`);
 
 /** Tải file (Excel) bằng ?token=; đọc lỗi nếu có, rồi lưu file. */
 export async function download(path: string, fallbackName: string) {

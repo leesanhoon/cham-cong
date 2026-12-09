@@ -5,6 +5,7 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import { addDays, localDate, toMin, weekday } from '@cc/shared';
 import { DATA_DIR } from './attendance.controller';
+import { fillDemoPhotos } from './demo-photos';
 
 const db = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
 function rng(seed: string) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; s = s || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -55,8 +56,6 @@ const SPECS: Spec[] = [
     assign: (i, r, keys) => ({ dept: i === 0 ? 'vp' : keys[1 + Math.floor(r() * (keys.length - 1))], branch: 'x', shift: 'x1', daysOff: [0], rotate: i === 0 ? undefined : ['x1', 'x2'] }) },
 ];
 
-/** Ảnh JPEG tối giản để dữ liệu mẫu có ảnh (1x1 xám). Ảnh thật do app gửi lên. */
-const TINY_JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
 
 async function main() {
   // Chủ hệ thống
@@ -141,9 +140,8 @@ async function main() {
     }
     const ids: string[] = [];
     for (let i = 0; i < punches.length; i += 1000) { const rs = await db.punch.createManyAndReturn({ data: punches.slice(i, i + 1000), select: { id: true, workDate: true } }); for (const x of rs) ids.push(x.id + '|' + x.workDate); }
-    // ảnh mẫu cho các lần chấm cần duyệt (để màn duyệt có ảnh)
-    const pend = await db.punch.findMany({ where: { tenantId: t.id, status: { in: ['pending', 'approved', 'rejected'] } }, select: { id: true, workDate: true } });
-    for (const p of pend) { const rel = path.join(t.id, p.workDate.slice(0, 7), p.id + '.jpg'); await fs.mkdir(path.join(DATA_DIR, 'photos', path.dirname(rel)), { recursive: true }); await fs.writeFile(path.join(DATA_DIR, 'photos', rel), TINY_JPEG); await db.punch.update({ where: { id: p.id }, data: { photoPath: rel } }); }
+    // ảnh minh hoạ cho mọi lần chấm mẫu (ảnh thật do app chụp)
+    if (!process.env.SEED_NO_PHOTOS) await fillDemoPhotos(db, { tenantId: t.id });
     await db.auditLog.create({ data: { tenantId: t.id, actorName: 'Hệ thống', action: 'seed', detail: { employees: emps.length, punches: punches.length } } });
     console.log(`${sp.code}: ${emps.length} nhân viên, ${punches.length} lần chấm`);
   }
