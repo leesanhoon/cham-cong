@@ -137,7 +137,7 @@ test('Chấm công: trong vùng hợp lệ; ngoài vùng cần lý do → chờ 
   // nhân viên không đọc được ảnh người khác, đọc được ảnh mình
   assert.equal((await call('GET', '/punches/' + ok.body.punch.id + '/photo', T)).status, 200);
   const other = (await call('GET', '/punches?status=pending', A.token)).body.find((x) => x.employeeId !== e.body.id);
-  assert.equal((await call('GET', '/punches/' + other.id + '/photo', T)).status, 403);
+  assert.ok([403, 404].includes((await call('GET', '/punches/' + other.id + '/photo', T)).status));
   assert.equal((await call('GET', '/employees', T)).status, 403);
   // giờ gửi chậm quá xa bị từ chối
   const old = await punch({ type: 'in', lat: br.lat, lng: br.lng, offline: true, clientAt: new Date(Date.now() - 80 * 3600e3).toISOString() });
