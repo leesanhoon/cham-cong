@@ -1,0 +1,63 @@
+import { z } from 'zod';
+
+export const ROLES = ['admin', 'manager', 'staff'] as const;
+export type Role = (typeof ROLES)[number];
+export const PUNCH_STATUS = ['ok', 'pending', 'approved', 'rejected'] as const;
+export type PunchStatus = (typeof PUNCH_STATUS)[number];
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ dạng HH:MM');
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+export const phoneVN = z.string().transform((s) => s.replace(/\D/g, '')).transform((s) => (s.length === 9 ? '0' + s : s))
+  .refine((s) => /^0\d{9}$/.test(s), 'SĐT phải có 10 số, bắt đầu bằng 0');
+export const tenantCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/, 'Mã công ty 3–20 ký tự, chữ không dấu hoặc số');
+
+export const loginAdminSchema = z.object({ tenantCode, login: z.string().trim().min(3), password: z.string().min(1) });
+export const activateSchema = z.object({ tenantCode, phone: phoneVN, activationCode: z.string().trim().length(6), newPassword: z.string().min(6, 'Mật khẩu ít nhất 6 ký tự') });
+export const loginAppSchema = z.object({ tenantCode, phone: phoneVN, password: z.string().min(1) });
+export const loginOwnerSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+export const changePasswordSchema = z.object({ oldPassword: z.string().min(1), newPassword: z.string().min(6, 'Mật khẩu ít nhất 6 ký tự') });
+
+export const employeeSchema = z.object({
+  code: z.string().trim().min(1, 'Thiếu mã NV').max(20),
+  name: z.string().trim().min(1, 'Thiếu họ tên').max(100),
+  gender: z.enum(['Nam', 'Nữ']).default('Nam'),
+  dob: ymd.nullable().optional(),
+  phone: phoneVN,
+  email: z.union([z.literal(''), z.string().trim().email('Email sai')]).nullable().optional(),
+  departmentId: z.string().uuid(),
+  branchId: z.string().uuid(),
+  title: z.string().trim().max(100).default('Nhân viên'),
+  joinedAt: ymd.nullable().optional(),
+  status: z.enum(['active', 'off']).default('active'),
+  role: z.enum(ROLES).default('staff'),
+  defaultShiftId: z.string().uuid().nullable().optional(),
+  daysOff: z.array(z.number().int().min(0).max(6)).default([0]),
+});
+export type EmployeeInput = z.infer<typeof employeeSchema>;
+
+export const departmentSchema = z.object({ name: z.string().trim().min(1).max(100), parentId: z.string().uuid().nullable().optional(), headId: z.string().uuid().nullable().optional() });
+export const branchSchema = z.object({
+  name: z.string().trim().min(1).max(100), address: z.string().trim().max(250).default(''),
+  lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), radiusM: z.number().int().min(20).max(2000).default(100),
+  wifi: z.array(z.object({ ssid: z.string().trim().min(1), bssid: z.string().trim().default('') })).default([]),
+});
+export const shiftSchema = z.object({
+  code: z.string().trim().toUpperCase().min(1).max(6), name: z.string().trim().min(1).max(60),
+  start: hhmm, end: hhmm, breakMin: z.number().int().min(0).max(240).default(60), graceMin: z.number().int().min(0).max(120).default(5),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#0f766e'),
+});
+export const scheduleSetSchema = z.object({ items: z.array(z.object({ employeeId: z.string().uuid(), date: ymd, shiftId: z.string().uuid().nullable() })).min(1).max(5000) });
+export const punchSchema = z.object({
+  type: z.enum(['in', 'out']),
+  lat: z.number().nullable().optional(), lng: z.number().nullable().optional(), accuracy: z.number().nullable().optional(),
+  mocked: z.boolean().default(false),
+  wifiSsid: z.string().nullable().optional(), wifiBssid: z.string().nullable().optional(),
+  note: z.string().trim().max(300).optional(),
+  clientAt: z.string().datetime().optional(),   // giờ bấm trên máy (khi gửi chậm)
+  offline: z.boolean().default(false),
+});
+export const reviewSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(500), action: z.enum(['approve', 'reject']), reason: z.string().trim().max(300).optional() });
+export const tenantCreateSchema = z.object({
+  name: z.string().trim().min(2), code: tenantCode, plan: z.enum(['trial', 'standard', 'business']).default('trial'),
+  adminName: z.string().trim().min(2), adminPhone: phoneVN, adminEmail: z.union([z.literal(''), z.string().email()]).optional(),
+});

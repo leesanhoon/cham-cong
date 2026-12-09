@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Cấp hệ thống (không thuộc công ty nào) ----------
+model Tenant {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique
+  name         String
+  plan         String   @default("trial") // trial | standard | business
+  status       String   @default("active") // active | locked
+  contactName  String   @default("") @map("contact_name")
+  contactPhone String   @default("") @map("contact_phone")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@map("tenants")
+}
+
+model PlatformUser {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@map("platform_users")
+}
+
+// ---------- Dữ liệu của từng công ty: luôn có tenant_id, có RLS ----------
+model Department {
+  id        String  @id @default(uuid()) @db.Uuid
+  tenantId  String  @map("tenant_id") @db.Uuid
+  name      String
+  parentId  String? @map("parent_id") @db.Uuid
+  headId    String? @map("head_id") @db.Uuid
+  sortOrder Int     @default(0) @map("sort_order")
+  @@index([tenantId])
+  @@map("departments")
+}
+
+model Branch {
+  id       String @id @default(uuid()) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  name     String
+  address  String @default("")
+  lat      Float
+  lng      Float
+  radiusM  Int    @default(100) @map("radius_m")
+  wifi     Json   @default("[]")
+  @@index([tenantId])
+  @@map("branches")
+}
+
+model Shift {
+  id        String  @id @default(uuid()) @db.Uuid
+  tenantId  String  @map("tenant_id") @db.Uuid
+  code      String
+  name      String
+  start     String
+  end       String
+  breakMin  Int     @default(60) @map("break_min")
+  graceMin  Int     @default(5) @map("grace_min")
+  overnight Boolean @default(false)
+  color     String  @default("#0f766e")
+  archived  Boolean @default(false)
+  @@unique([tenantId, code])
+  @@map("shifts")
+}
+
+model Employee {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  code            String
+  name            String
+  gender          String    @default("Nam")
+  dob             String?
+  phone           String
+  email           String?
+  departmentId    String    @map("department_id") @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  title           String    @default("Nhân viên")
+  joinedAt        String?   @map("joined_at")
+  status          String    @default("active") // active | off
+  role            String    @default("staff") // admin | manager | staff
+  passwordHash    String?   @map("password_hash")
+  activationCode  String?   @map("activation_code")
+  appActivatedAt  DateTime? @map("app_activated_at") @db.Timestamptz
+  defaultShiftId  String?   @map("default_shift_id") @db.Uuid
+  daysOff         Int[]     @default([0]) @map("days_off")
+  color           String    @default("#0f766e")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  @@unique([tenantId, code])
+  @@unique([tenantId, phone])
+  @@index([tenantId, departmentId])
+  @@map("employees")
+}
+
+model Schedule {
+  tenantId   String  @map("tenant_id") @db.Uuid
+  employeeId String  @map("employee_id") @db.Uuid
+  date       String
+  shiftId    String? @map("shift_id") @db.Uuid
+  @@id([employeeId, date])
+  @@index([tenantId, date])
+  @@map("schedules")
+}
+
+model Punch {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  workDate     String    @map("work_date")
+  type         String // in | out
+  at           DateTime  @db.Timestamptz
+  receivedAt   DateTime  @default(now()) @map("received_at") @db.Timestamptz
+  shiftId      String?   @map("shift_id") @db.Uuid
+  branchId     String    @map("branch_id") @db.Uuid
+  lat          Float?
+  lng          Float?
+  accuracy     Float?
+  distanceM    Int?      @map("distance_m")
+  wifiSsid     String?   @map("wifi_ssid")
+  wifiBssid    String?   @map("wifi_bssid")
+  method       String // gps | wifi | none
+  status       String // ok | pending | approved | rejected
+  note         String    @default("")
+  offline      Boolean   @default(false)
+  photoPath    String?   @map("photo_path")
+  reviewedBy   String?   @map("reviewed_by") @db.Uuid
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz
+  reviewReason String?   @map("review_reason")
+  @@index([tenantId, workDate])
+  @@index([tenantId, status])
+  @@index([employeeId, workDate])
+  @@map("punches")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  at        DateTime @default(now()) @db.Timestamptz
+  actorId   String?  @map("actor_id") @db.Uuid
+  actorName String   @map("actor_name")
+  action    String
+  detail    Json     @default("{}")
+  @@index([tenantId, at])
+  @@map("audit_logs")
+}

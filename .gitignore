@@ -1,0 +1,10 @@
+node_modules
+dist
+.next
+out
+.secrets
+.env
+*.log
+apps/api/data
+.expo
+web-build
