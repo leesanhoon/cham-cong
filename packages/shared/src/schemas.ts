@@ -61,3 +61,40 @@ export const tenantCreateSchema = z.object({
   name: z.string().trim().min(2), code: tenantCode, plan: z.enum(['trial', 'standard', 'business']).default('trial'),
   adminName: z.string().trim().min(2), adminPhone: phoneVN, adminEmail: z.union([z.literal(''), z.string().email()]).optional(),
 });
+
+// ---------- Hồ sơ nhân sự ----------
+/** '' → null; undefined giữ nguyên (để PATCH không xoá trường không gửi) */
+const blankNull = <T>(v: T | '' | null | undefined): T | null | undefined => (v === undefined ? undefined : v === '' || v == null ? null : v);
+const ymdOpt = z.union([z.literal(''), ymd]).nullable().optional().transform(blankNull);
+const ym = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Tháng dạng YYYY-MM');
+const txt = (max: number) => z.string().trim().max(max).nullable().optional().transform(blankNull);
+export const DOC_TYPES = ['cccd', 'hop_dong', 'bang_cap', 'suc_khoe', 'so_bhxh', 'so_yeu_ly_lich', 'khac'] as const;
+export const DOC_TYPE_LABEL: Record<(typeof DOC_TYPES)[number], string> = { cccd: 'CCCD', hop_dong: 'Hợp đồng', bang_cap: 'Bằng cấp', suc_khoe: 'Giấy khám sức khoẻ', so_bhxh: 'Sổ BHXH', so_yeu_ly_lich: 'Sơ yếu lý lịch', khac: 'Khác' };
+export const CONTRACT_TYPES = ['thu_viec', 'xac_dinh', 'khong_xac_dinh', 'thoi_vu'] as const;
+export const CONTRACT_TYPE_LABEL: Record<(typeof CONTRACT_TYPES)[number], string> = { thu_viec: 'Thử việc', xac_dinh: 'Xác định thời hạn', khong_xac_dinh: 'Không xác định thời hạn', thoi_vu: 'Thời vụ' };
+export const RELATIONS = ['con', 'vo_chong', 'cha_me', 'khac'] as const;
+export const RELATION_LABEL: Record<(typeof RELATIONS)[number], string> = { con: 'Con', vo_chong: 'Vợ/chồng', cha_me: 'Cha/mẹ', khac: 'Khác' };
+
+/** Trường thuế / BHXH / ngân hàng của nhân viên (chỉ admin) */
+export const employeeHrSchema = z.object({
+  idNumber: z.union([z.literal(''), z.string().trim().regex(/^\d{9}$|^\d{12}$/, 'CCCD 12 số (hoặc CMND 9 số)')]).nullable().optional().transform(blankNull),
+  taxCode: z.union([z.literal(''), z.string().trim().regex(/^\d{10}(-\d{3})?$|^\d{12}$/, 'MST 10, 13 (dạng 10-3) hoặc 12 số')]).nullable().optional().transform(blankNull),
+  siNumber: z.union([z.literal(''), z.string().trim().regex(/^\d{10}$/, 'Số sổ BHXH 10 số')]).nullable().optional().transform(blankNull),
+  bankName: txt(100),
+  bankAccount: z.union([z.literal(''), z.string().trim().regex(/^[0-9A-Za-z]{4,30}$/, 'Số tài khoản chỉ gồm chữ/số')]).nullable().optional().transform(blankNull),
+  bankHolder: txt(100),
+});
+export const documentSchema = z.object({
+  type: z.enum(DOC_TYPES), title: z.string().trim().min(1, 'Thiếu tên giấy tờ').max(200), number: txt(50),
+  issuedAt: ymdOpt, expiresAt: ymdOpt, note: z.string().trim().max(500).default(''),
+});
+export const contractSchema = z.object({
+  type: z.enum(CONTRACT_TYPES), number: z.string().trim().max(50).default(''), startDate: ymd, endDate: ymdOpt,
+  note: z.string().trim().max(500).default(''), documentId: z.string().uuid().nullable().optional(),
+}).refine((c) => !c.endDate || c.endDate >= c.startDate, { message: 'Ngày kết thúc phải sau ngày bắt đầu', path: ['endDate'] })
+  .refine((c) => c.type === 'khong_xac_dinh' || !!c.endDate, { message: 'Hợp đồng có thời hạn cần ngày kết thúc', path: ['endDate'] });
+export const dependentSchema = z.object({
+  name: z.string().trim().min(1, 'Thiếu họ tên').max(100), relation: z.enum(RELATIONS), dob: ymdOpt, taxCode: txt(20), idNumber: txt(20),
+  fromMonth: ym, toMonth: z.union([z.literal(''), ym]).nullable().optional().transform(blankNull),
+  note: z.string().trim().max(500).default(''), documentId: z.string().uuid().nullable().optional(),
+}).refine((d) => !d.toMonth || d.toMonth >= d.fromMonth, { message: 'Tháng kết thúc phải sau tháng bắt đầu', path: ['toMonth'] });

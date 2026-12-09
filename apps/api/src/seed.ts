@@ -6,6 +6,7 @@ import * as path from 'path';
 import { addDays, localDate, toMin, weekday } from '@cc/shared';
 import { DATA_DIR } from './attendance.controller';
 import { fillDemoPhotos } from './demo-photos';
+import { seedHr } from './seed-hr';
 
 const db = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
 function rng(seed: string) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; s = s || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -70,7 +71,7 @@ async function main() {
 
   for (const sp of SPECS) {
     const old = await db.tenant.findUnique({ where: { code: sp.code } });
-    if (old) { await fs.rm(path.join(DATA_DIR, 'photos', old.id), { recursive: true, force: true }); await db.tenant.delete({ where: { id: old.id } }); }
+    if (old) { await fs.rm(path.join(DATA_DIR, 'photos', old.id), { recursive: true, force: true }); await fs.rm(path.join(DATA_DIR, 'docs', old.id), { recursive: true, force: true }); await db.tenant.delete({ where: { id: old.id } }); }
     const t = await db.tenant.create({ data: { code: sp.code, name: sp.name, plan: sp.plan, status: sp.status, contactName: sp.contact, contactPhone: sp.phone, createdAt: new Date(Date.now() - 30 * 864e5) } });
     const B: Record<string, any> = {}, D: Record<string, any> = {}, S: Record<string, any> = {};
     for (const b of sp.branches) B[b.key] = await db.branch.create({ data: { tenantId: t.id, name: b.name, address: b.address, lat: b.lat, lng: b.lng, radiusM: b.radiusM, wifi: b.wifi } });
@@ -143,7 +144,8 @@ async function main() {
     // ảnh minh hoạ cho mọi lần chấm mẫu (ảnh thật do app chụp)
     if (!process.env.SEED_NO_PHOTOS) await fillDemoPhotos(db, { tenantId: t.id });
     await db.auditLog.create({ data: { tenantId: t.id, actorName: 'Hệ thống', action: 'seed', detail: { employees: emps.length, punches: punches.length } } });
-    console.log(`${sp.code}: ${emps.length} nhân viên, ${punches.length} lần chấm`);
+    const hr = await seedHr(db, t.id, { files: !process.env.SEED_NO_PHOTOS });   // hợp đồng, CCCD, người phụ thuộc, MST/ngân hàng
+    console.log(`${sp.code}: ${emps.length} nhân viên, ${punches.length} lần chấm, ${hr.contracts} hợp đồng, ${hr.documents} giấy tờ, ${hr.dependents} người phụ thuộc`);
   }
   console.log('\nChủ hệ thống: ' + ownerEmail + ' / (mật khẩu demo)');
   console.log('Tài khoản quản trị mẫu (mật khẩu demo: ' + (process.env.DEMO_PASSWORD ? '***' : DEMO_PASSWORD) + '):\n' + logins.join('\n'));

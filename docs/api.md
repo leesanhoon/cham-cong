@@ -26,12 +26,26 @@ Ngày: chuỗi `YYYY-MM-DD` (giờ VN); tháng `YYYY-MM`; giờ ca `HH:MM`. Vai 
 
 ## Nhân viên
 - GET /employees?status=active|off → `[{id,code,name,gender,dob,phone,email,departmentId,branchId,title,joinedAt,status,role,appActivatedAt,defaultShiftId,daysOff,color}]` (manager: chỉ phòng mình + con)
-- GET /employees/:id (admin thấy thêm activationCode)
+- GET /employees/:id (admin thấy thêm activationCode + `idNumber,taxCode,siNumber,bankName,bankAccount,bankHolder`)
 - POST /employees (admin) `{code,name,gender('Nam'|'Nữ'),dob?,phone,email?,departmentId,branchId,title,joinedAt?,status,role,defaultShiftId?,daysOff:number[] (0=CN)}` → kèm `activationCode`
-- PATCH /employees/:id (admin) một phần các trường trên
+- PATCH /employees/:id (admin) một phần các trường trên; admin gửi thêm được `idNumber` (CCCD 12 số / CMND 9), `taxCode` (MST 10/12 số hoặc 10-3), `siNumber` (sổ BHXH 10 số), `bankName`, `bankAccount`, `bankHolder` ('' = xoá). Người không phải admin gửi các trường này → 403
 - POST /employees/:id/reset-app → `{activationCode}` ; POST /employees/:id/web-password → `{password, login}` (chỉ admin/manager)
-- GET /employees/export/xlsx ; GET /employees/import/template (file)
+- GET /employees/export/xlsx ; GET /employees/import/template (file). Admin: thêm cột MST, Số sổ BHXH, CCCD, Ngân hàng, Số tài khoản, Chủ tài khoản (khi nhập: tuỳ chọn, ô trống = giữ nguyên)
 - POST /employees/import?dryRun=1|0 multipart `file` → dryRun: `{summary{total,valid,invalid,create,update}, rows:[{row,code,name,phone,errors[],action,raw}]}`; dryRun=0: `{summary, saved:true}`
+
+## Hồ sơ nhân sự (chỉ admin công ty; quản lý / nhân viên → 403)
+- GET /employees/:id/documents → `[doc]` ; POST /employees/:id/documents multipart: trường `type,title,number?,issuedAt?,expiresAt?,note?` + file `file` (tuỳ chọn; PDF/JPG/PNG/WEBP nhận diện theo magic bytes + đuôi file, ≤ 10 MB → 400/413)
+- PATCH /documents/:id (chỉ thông tin, không thay file) ; DELETE /documents/:id (xoá cả file; hợp đồng/người phụ thuộc đang gắn → bỏ liên kết)
+- GET /documents/:id/file[?download=1] → file gốc, `Content-Disposition: inline|attachment` kèm tên gốc (dùng `?token=` khi mở tab mới / <img>). Lưu ở `DATA_DIR/docs/{tenantId}/{employeeId}/{docId}.{ext}`
+- GET /employees/:id/contracts ; POST /employees/:id/contracts `{type,number?,startDate,endDate?,note?,documentId?}` ; PATCH /contracts/:id ; DELETE /contracts/:id
+  (loại khác `khong_xac_dinh` bắt buộc endDate ≥ startDate; documentId phải là giấy tờ của chính nhân viên đó)
+- GET /employees/:id/dependents ; POST /employees/:id/dependents `{name,relation,dob?,taxCode?,idNumber?,fromMonth:'YYYY-MM',toMonth?,note?,documentId?}` ; PATCH /dependents/:id ; DELETE /dependents/:id
+- GET /hr/expiring?days=30 (1–365) → `{today, days, contracts:[contract+{employee,daysLeft,expired}], documents:[doc+{employee,daysLeft,expired}]}` — chỉ nhân viên đang làm; hợp đồng: bản mới nhất mỗi người; giấy tờ: mỗi loại lấy bản có hạn xa nhất; gồm cả mục đã quá hạn (daysLeft < 0)
+- Mọi thao tác thêm/sửa/xoá ghi nhật ký (`document.*`, `contract.*`, `dependent.*`)
+
+doc = `{id,employeeId,type,title,number,issuedAt,expiresAt,note,hasFile,mime,size,originalName,createdAt}`; type ∈ cccd, hop_dong, bang_cap, suc_khoe, so_bhxh, so_yeu_ly_lich, khac
+contract = `{id,employeeId,type,number,startDate,endDate,note,documentId,createdAt}`; type ∈ thu_viec, xac_dinh, khong_xac_dinh, thoi_vu
+dependent = `{id,employeeId,name,relation,dob,taxCode,idNumber,fromMonth,toMonth,note,documentId}`; relation ∈ con, vo_chong, cha_me, khac (nhãn tiếng Việt: DOC_TYPE_LABEL / CONTRACT_TYPE_LABEL / RELATION_LABEL trong packages/shared)
 
 ## Chấm công — quản trị
 - GET /dashboard → `{today, employees, scheduled, onTime, late, notYet:[{id,name,code,color,departmentId,shift}], pending, week:[{date,on,total}], latest:[punch+employee]}`

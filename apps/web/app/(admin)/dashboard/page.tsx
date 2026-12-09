@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useAdmin } from '@/lib/admin';
-import type { Dashboard } from '@/lib/types';
+import type { Dashboard, Expiring } from '@/lib/types';
+import { CONTRACT_TYPE_LABEL, DOC_TYPE_LABEL } from '@cc/shared';
 import { Avatar, ErrorBox, fmtDate, Spinner, useLoad, WD, wdOf } from '@/lib/ui';
 
 export default function DashboardPage() {
@@ -43,5 +44,29 @@ export default function DashboardPage() {
           <b>{r.time}</b></div>) : <div className="muted">Chưa có ai chấm hôm nay.</div>}
       </div>
     </div>
+    {a.isAdmin && <ExpiringCard />}
   </>;
+}
+
+/** Hợp đồng / giấy tờ sắp hết hạn trong 30 ngày (và đã quá hạn) — chỉ admin */
+function ExpiringCard() {
+  const a = useAdmin();
+  const { data, error, reload } = useLoad(() => api<Expiring>('/hr/expiring?days=30'), []);
+  const left = (n: number, exp: boolean) => exp ? <span className="badge bad">Quá hạn {-n} ngày</span> : <span className="badge warn">{n === 0 ? 'Hôm nay' : `Còn ${n} ngày`}</span>;
+  const rows = data ? [
+    ...data.contracts.map((c) => ({ key: 'c' + c.id, emp: c.employee, what: 'Hợp đồng ' + CONTRACT_TYPE_LABEL[c.type].toLowerCase(), sub: (c.number ? 'Số ' + c.number + ' · ' : '') + 'hết hạn ' + fmtDate(c.endDate), n: c.daysLeft, exp: c.expired, tab: 'contracts' })),
+    ...data.documents.map((d) => ({ key: 'd' + d.id, emp: d.employee, what: DOC_TYPE_LABEL[d.type] + (d.title && d.title !== DOC_TYPE_LABEL[d.type] ? ' · ' + d.title : ''), sub: (d.number ? 'Số ' + d.number + ' · ' : '') + 'hết hạn ' + fmtDate(d.expiresAt), n: d.daysLeft, exp: d.expired, tab: 'docs' })),
+  ].sort((x, y) => x.n - y.n) : [];
+  return <div className="card pad" style={{ marginTop: 16 }}>
+    <div className="row between"><h3 style={{ margin: 0 }}>Hợp đồng / giấy tờ sắp hết hạn (30 ngày)</h3>
+      {data && <span className="row" style={{ gap: 6 }}><span className="badge bad">{rows.filter((r) => r.exp).length} quá hạn</span><span className="badge warn">{rows.filter((r) => !r.exp).length} sắp hết</span></span>}</div>
+    {error ? <ErrorBox error={error} retry={reload} /> : !data ? <Spinner /> : !rows.length ? <div className="empty">Không có hợp đồng hay giấy tờ nào sắp hết hạn 👍</div> :
+      <div className="tbl-wrap" style={{ maxHeight: 420 }}><table className="table" style={{ marginTop: 8 }}><tbody>
+        {rows.map((r) => <tr key={r.key}>
+          <td><Link href={`/employees/?id=${r.emp.id}&tab=${r.tab}`} className="row" style={{ textDecoration: 'none', color: 'inherit' }}><Avatar e={r.emp} size={28} /><div><b>{r.emp.name}</b><div className="small muted">{r.emp.code} · {a.deptName(r.emp.departmentId)}</div></div></Link></td>
+          <td><b>{r.what}</b><div className="small muted">{r.sub}</div></td>
+          <td className="right">{left(r.n, r.exp)}</td>
+          <td className="right"><Link className="btn sm" href={`/employees/?id=${r.emp.id}&tab=${r.tab}`}>Mở hồ sơ →</Link></td>
+        </tr>)}</tbody></table></div>}
+  </div>;
 }

@@ -14,7 +14,19 @@ export interface Employee {
   id: string; code: string; name: string; gender: 'Nam' | 'Nữ'; dob: string | null; phone: string; email: string | null;
   departmentId: string; branchId: string; title: string; joinedAt: string | null; status: 'active' | 'off'; role: Role;
   appActivatedAt: string | null; defaultShiftId: string | null; daysOff: number[]; color: string; activationCode?: string | null;
+  // chỉ admin nhận được
+  idNumber?: string | null; taxCode?: string | null; siNumber?: string | null; bankName?: string | null; bankAccount?: string | null; bankHolder?: string | null;
 }
+
+export type DocType = 'cccd' | 'hop_dong' | 'bang_cap' | 'suc_khoe' | 'so_bhxh' | 'so_yeu_ly_lich' | 'khac';
+export interface EmpDocument { id: string; employeeId: string; type: DocType; title: string; number: string | null; issuedAt: string | null; expiresAt: string | null; note: string;
+  hasFile: boolean; mime: string | null; size: number | null; originalName: string | null; createdAt: string }
+export type ContractType = 'thu_viec' | 'xac_dinh' | 'khong_xac_dinh' | 'thoi_vu';
+export interface Contract { id: string; employeeId: string; type: ContractType; number: string; startDate: string; endDate: string | null; note: string; documentId: string | null; createdAt: string }
+export type Relation = 'con' | 'vo_chong' | 'cha_me' | 'khac';
+export interface Dependent { id: string; employeeId: string; name: string; relation: Relation; dob: string | null; taxCode: string | null; idNumber: string | null; fromMonth: string; toMonth: string | null; note: string; documentId: string | null }
+type ExpEmp = { id: string; code: string; name: string; color: string; departmentId: string; title: string };
+export interface Expiring { today: string; days: number; contracts: (Contract & { employee: ExpEmp; daysLeft: number; expired: boolean })[]; documents: (EmpDocument & { employee: ExpEmp; daysLeft: number; expired: boolean })[] }
 
 export interface EmpLite { id: string; code: string; name: string; departmentId: string; color: string }
 

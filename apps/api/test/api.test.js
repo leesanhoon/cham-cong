@@ -184,4 +184,130 @@ test('Đăng nhập sai nhiều lần bị chặn tạm', async () => {
   assert.equal(last.status, 429);
 });
 
+// ================= HỒ SƠ NHÂN SỰ =================
+const fsx = require('node:fs'); const pathx = require('node:path');
+const JPG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+const ymdOff = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+function docForm(fields, buf, name, type) { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.append(k, v); if (buf) f.append('file', new Blob([buf], { type }), name); return f; }
+let hrEmp; // nhân viên thử riêng cho phần hồ sơ (An Phát)
+async function hrEmployee() {
+  if (hrEmp) return hrEmp;
+  const br = (await call('GET', '/branches', A.token)).body[0]; const dp = (await call('GET', '/departments', A.token)).body[1];
+  const r = await call('POST', '/employees', A.token, { code: 'H' + String(Date.now()).slice(-6), name: 'Hồ Sơ Thử', phone: '0933' + String(Date.now()).slice(-6), departmentId: dp.id, branchId: br.id });
+  assert.equal(r.status, 201, JSON.stringify(r.body)); return (hrEmp = r.body);
+}
+
+test('Giấy tờ: tải PDF/JPG hợp lệ; chặn .exe, giả mime, file > 10 MB', async () => {
+  const e = await hrEmployee();
+  const pdf = await call('POST', `/employees/${e.id}/documents`, A.token, docForm({ type: 'hop_dong', title: 'HĐ scan', number: '01/HĐ' }, PDF, 'hợp đồng.pdf', 'application/pdf'), true);
+  assert.equal(pdf.status, 201, JSON.stringify(pdf.body)); assert.equal(pdf.body.mime, 'application/pdf'); assert.equal(pdf.body.originalName, 'hợp đồng.pdf');
+  const jpg = await call('POST', `/employees/${e.id}/documents`, A.token, docForm({ type: 'cccd', title: 'CCCD', expiresAt: ymdOff(10) }, JPG, 'cccd.jpg', 'image/jpeg'), true);
+  assert.equal(jpg.status, 201); assert.equal(jpg.body.hasFile, true);
+  const f = await fetch(API + `/documents/${pdf.body.id}/file?token=` + A.token);
+  assert.equal(f.status, 200); assert.match(f.headers.get('content-type'), /pdf/); assert.match(f.headers.get('content-disposition'), /^inline/);
+  assert.ok(Buffer.from(await f.arrayBuffer()).equals(PDF));
+  const exe = await call('POST', `/employees/${e.id}/documents`, A.token, docForm({ type: 'khac', title: 'x' }, Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200)]), 'virus.exe', 'application/octet-stream'), true);
+  assert.equal(exe.status, 400);
+  const fake = await call('POST', `/employees/${e.id}/documents`, A.token, docForm({ type: 'khac', title: 'x' }, Buffer.from('<script>alert(1)</script>'), 'anh.jpg', 'image/jpeg'), true);
+  assert.equal(fake.status, 400);
+  const exeAsPdf = await call('POST', `/employees/${e.id}/documents`, A.token, docForm({ type: 'khac', title: 'x' }, PDF, 'thu.exe', 'application/pdf'), true);
+  assert.equal(exeAsPdf.status, 400);
+  const big = await call('POST', `/employees/${e.id}/documents`, A.token, docForm({ type: 'khac', title: 'x' }, Buffer.concat([PDF, Buffer.alloc(10 * 1024 * 1024 + 10)]), 'big.pdf', 'application/pdf'), true);
+  assert.equal(big.status, 413);
+  const list = (await call('GET', `/employees/${e.id}/documents`, A.token)).body;
+  assert.equal(list.length, 2);
+  const { rows } = await sys.query(`SELECT count(*)::int n FROM audit_logs WHERE tenant_id = $1 AND action = 'document.create' AND detail->>'code' = $2`, [A.tenant.id, e.code]);
+  assert.equal(rows[0].n, 2);
+});
+
+test('Giấy tờ: công ty B không xem / tải / xoá được giấy tờ của A, kể cả biết id', async () => {
+  const e = await hrEmployee();
+  const d = (await call('GET', `/employees/${e.id}/documents`, A.token)).body[0];
+  assert.ok([403, 404].includes((await call('GET', `/employees/${e.id}/documents`, B.token)).status));
+  assert.ok([403, 404].includes((await call('GET', `/employees/${e.id}/contracts`, B.token)).status));
+  assert.ok([403, 404].includes((await call('GET', `/employees/${e.id}/dependents`, B.token)).status));
+  assert.ok([403, 404].includes((await fetch(API + `/documents/${d.id}/file?token=` + B.token)).status));
+  assert.ok([403, 404].includes((await call('DELETE', `/documents/${d.id}`, B.token)).status));
+  assert.ok([403, 404].includes((await call('PATCH', `/documents/${d.id}`, B.token, { title: 'hack' })).status));
+  assert.ok([403, 404].includes((await call('POST', `/employees/${e.id}/documents`, B.token, docForm({ type: 'khac', title: 'x' }, PDF, 'a.pdf', 'application/pdf'), true)).status));
+  // DB: role app gắn tenant B không thấy dòng nào của A
+  const c = new Client({ connectionString: process.env.APP_DATABASE_URL }); await c.connect();
+  await c.query('BEGIN'); await c.query(`SELECT set_config('app.tenant_id', $1, true)`, [B.tenant.id]);
+  for (const t of ['employee_documents', 'contracts', 'dependents']) { const r = await c.query(`SELECT count(*)::int n FROM ${t} WHERE tenant_id = $1`, [A.tenant.id]); assert.equal(r.rows[0].n, 0, t); }
+  await c.query('SAVEPOINT s'); await assert.rejects(c.query(`INSERT INTO contracts (id, tenant_id, employee_id, type, start_date) VALUES (gen_random_uuid(), $1, $2, 'thu_viec', '2026-01-01')`, [A.tenant.id, e.id]), /row-level security/);
+  await c.query('ROLLBACK TO SAVEPOINT s'); await assert.rejects(c.query(`INSERT INTO contracts (id, tenant_id, employee_id, type, start_date) VALUES (gen_random_uuid(), $1, $2, 'thu_viec', '2026-01-01')`, [B.tenant.id, e.id]), /foreign key/);
+  await c.query('ROLLBACK'); await c.end();
+  assert.equal((await call('GET', `/employees/${e.id}/documents`, A.token)).body.length, 2);
+});
+
+test('Hồ sơ nhân sự: quản lý bị chặn (403) và không sửa được MST / ngân hàng', async () => {
+  const mine = (await call('GET', '/employees', M.token)).body.find((x) => x.role === 'staff');
+  for (const p of ['documents', 'contracts', 'dependents']) assert.equal((await call('GET', `/employees/${mine.id}/${p}`, M.token)).status, 403, p);
+  assert.equal((await call('POST', `/employees/${mine.id}/contracts`, M.token, { type: 'thu_viec', startDate: ymdOff(0), endDate: ymdOff(60) })).status, 403);
+  assert.equal((await call('GET', '/hr/expiring', M.token)).status, 403);
+  assert.equal((await call('PATCH', `/employees/${mine.id}`, M.token, { taxCode: '8000000001', bankAccount: '123456' })).status, 403);
+  const one = (await call('GET', `/employees/${mine.id}`, M.token)).body;
+  assert.ok(!('taxCode' in one) && !('bankAccount' in one), 'quản lý không thấy trường thuế/ngân hàng');
+  // admin sửa được, có kiểm tra định dạng, ghi nhật ký
+  const e = await hrEmployee();
+  assert.equal((await call('PATCH', `/employees/${e.id}`, A.token, { taxCode: '12ab' })).status, 400);
+  const ok = await call('PATCH', `/employees/${e.id}`, A.token, { taxCode: '8123456789', siNumber: '7912345678', idNumber: '079095001234', bankName: 'Vietcombank', bankAccount: '1012345678', bankHolder: 'HO SO THU' });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body)); assert.equal(ok.body.taxCode, '8123456789');
+  assert.equal((await call('GET', `/employees/${e.id}`, A.token)).body.bankAccount, '1012345678');
+});
+
+test('Hợp đồng + người phụ thuộc + cảnh báo hết hạn', async () => {
+  const e = await hrEmployee();
+  assert.equal((await call('POST', `/employees/${e.id}/contracts`, A.token, { type: 'xac_dinh', startDate: ymdOff(0) })).status, 400); // có thời hạn phải có ngày kết thúc
+  assert.equal((await call('POST', `/employees/${e.id}/contracts`, A.token, { type: 'xac_dinh', startDate: ymdOff(0), endDate: ymdOff(-5) })).status, 400);
+  const bDoc = await call('POST', `/employees/${(await call('GET', '/employees', B.token)).body[0].id}/documents`, B.token, docForm({ type: 'khac', title: 'B' }), true);
+  assert.equal((await call('POST', `/employees/${e.id}/contracts`, A.token, { type: 'thu_viec', startDate: ymdOff(-50), endDate: ymdOff(-1), documentId: bDoc.body.id })).status, 400); // không gắn giấy tờ công ty khác
+  await call('DELETE', `/documents/${bDoc.body.id}`, B.token);
+  const doc = (await call('GET', `/employees/${e.id}/documents`, A.token)).body.find((d) => d.type === 'hop_dong');
+  const tv = await call('POST', `/employees/${e.id}/contracts`, A.token, { type: 'thu_viec', number: 'TV-1', startDate: ymdOff(-70), endDate: ymdOff(-11) });
+  assert.equal(tv.status, 201, JSON.stringify(tv.body));
+  const c = await call('POST', `/employees/${e.id}/contracts`, A.token, { type: 'xac_dinh', number: 'XD-1', startDate: ymdOff(-10), endDate: ymdOff(12), documentId: doc.id });
+  assert.equal(c.status, 201); assert.equal(c.body.documentId, doc.id);
+  let x = (await call('GET', '/hr/expiring?days=30', A.token)).body;
+  const hit = x.contracts.find((r) => r.employeeId === e.id);
+  assert.ok(hit && hit.id === c.body.id && hit.daysLeft === 12 && !hit.expired, 'hợp đồng mới nhất sắp hết hạn');
+  assert.ok(!x.contracts.some((r) => r.id === tv.body.id), 'hợp đồng cũ đã thay thế thì không cảnh báo');
+  assert.ok(x.documents.some((d) => d.employeeId === e.id && d.type === 'cccd' && d.daysLeft === 10));
+  assert.ok(x.contracts.every((r) => r.daysLeft <= 30) && x.documents.every((r) => r.daysLeft <= 30));
+  // đã có CCCD mới hạn xa hơn → bản cũ không còn bị cảnh báo
+  const renew = await call('POST', `/employees/${e.id}/documents`, A.token, docForm({ type: 'cccd', title: 'CCCD mới', expiresAt: ymdOff(3650) }), true);
+  assert.ok(!(await call('GET', '/hr/expiring?days=30', A.token)).body.documents.some((d) => d.employeeId === e.id));
+  await call('DELETE', `/documents/${renew.body.id}`, A.token);
+  assert.ok(!(await call('GET', '/hr/expiring?days=30', B.token)).body.contracts.some((r) => r.employeeId === e.id));
+  // sửa thành đã hết hạn
+  assert.equal((await call('PATCH', `/contracts/${c.body.id}`, A.token, { endDate: ymdOff(-2) })).status, 200);
+  x = (await call('GET', '/hr/expiring?days=5', A.token)).body;
+  const ex = x.contracts.find((r) => r.id === c.body.id); assert.ok(ex && ex.expired && ex.daysLeft === -2);
+  // người phụ thuộc
+  assert.equal((await call('POST', `/employees/${e.id}/dependents`, A.token, { name: 'Con', relation: 'con', fromMonth: '2026-05', toMonth: '2026-01' })).status, 400);
+  const dep = await call('POST', `/employees/${e.id}/dependents`, A.token, { name: 'Hồ Gia Bảo', relation: 'con', dob: '2020-03-02', fromMonth: '2026-01', taxCode: '' });
+  assert.equal(dep.status, 201, JSON.stringify(dep.body)); assert.equal(dep.body.taxCode, null);
+  assert.equal((await call('PATCH', `/dependents/${dep.body.id}`, A.token, { toMonth: '2030-12' })).body.toMonth, '2030-12');
+  assert.equal((await call('GET', `/employees/${e.id}/dependents`, A.token)).body.length, 1);
+  assert.equal((await call('DELETE', `/dependents/${dep.body.id}`, A.token)).status, 200);
+  assert.equal((await call('DELETE', `/contracts/${tv.body.id}`, A.token)).status, 200);
+  const { rows } = await sys.query(`SELECT action FROM audit_logs WHERE tenant_id = $1 AND detail->>'employee' = $2 ORDER BY at`, [A.tenant.id, e.name]);
+  for (const a of ['contract.create', 'contract.update', 'contract.delete', 'dependent.create', 'dependent.update', 'dependent.delete']) assert.ok(rows.some((r) => r.action === a), a);
+});
+
+test('Giấy tờ: xoá thì xoá cả file; hợp đồng đang gắn tự bỏ liên kết', async () => {
+  const e = await hrEmployee();
+  const doc = (await call('GET', `/employees/${e.id}/documents`, A.token)).body.find((d) => d.type === 'hop_dong');
+  const { rows } = await sys.query('SELECT file_path FROM employee_documents WHERE id = $1', [doc.id]);
+  const abs = pathx.join(process.env.DATA_DIR, 'docs', rows[0].file_path);
+  assert.ok(rows[0].file_path.startsWith(A.tenant.id + pathx.sep + e.id + pathx.sep) && fsx.existsSync(abs));
+  assert.equal((await call('DELETE', `/documents/${doc.id}`, A.token)).status, 200);
+  assert.ok(!fsx.existsSync(abs), 'file đã bị xoá');
+  assert.equal((await fetch(API + `/documents/${doc.id}/file?token=` + A.token)).status, 404);
+  const cs = (await call('GET', `/employees/${e.id}/contracts`, A.token)).body;
+  assert.ok(cs.length === 1 && cs[0].documentId === null);
+  await call('PATCH', '/employees/' + e.id, A.token, { status: 'off' });
+});
+
 after(async () => { await sys.end(); });

@@ -21,6 +21,7 @@ Một hệ thống phục vụ nhiều công ty; dữ liệu mỗi công ty tác
 - **Nhiều công ty:** chủ hệ thống tạo công ty, cấp tài khoản admin, chọn gói, khoá/mở công ty (khoá là chặn ngay cả người đang đăng nhập).
 - **Tổ chức:** phòng ban nhiều cấp, chi nhánh có toạ độ + bán kính cho phép + danh sách wifi công ty.
 - **Nhân viên:** thêm/sửa, nhập hàng loạt từ Excel (xem trước, báo lỗi từng dòng), xuất Excel, cấp mã kích hoạt app 6 số.
+- **Hồ sơ nhân sự (admin):** giấy tờ có file scan (CCCD, hợp đồng, bằng cấp, giấy khám sức khoẻ, sổ BHXH… — PDF/ảnh ≤ 10 MB, xem/tải ngay trên web), hợp đồng lao động (thử việc / xác định / không xác định / thời vụ, gắn file scan), người phụ thuộc giảm trừ gia cảnh theo tháng, MST · số sổ BHXH · CCCD · tài khoản ngân hàng (xuất/nhập Excel). Trang Tổng quan cảnh báo hợp đồng / giấy tờ sắp hết hạn trong 30 ngày hoặc đã quá hạn. Quản lý không thấy các phần này.
 - **Ca làm & xếp ca:** ca có giờ vào/ra, giờ nghỉ, số phút cho phép trễ; hỗ trợ ca qua đêm; lịch tuần bấm từng ô hoặc áp hàng loạt.
 - **Chấm công:** bắt buộc ảnh chụp. Hợp lệ khi trong bán kính chi nhánh (GPS) hoặc đang bắt wifi công ty. Ngoài vùng → phải ghi lý do và chờ quản lý duyệt. Ứng dụng giả vị trí bị chặn. Mất mạng thì app lưu tạm và gửi sau (tối đa 72 giờ).
 - **Duyệt chấm công:** xem ảnh, khoảng cách, bản đồ, lý do; duyệt/từ chối (từ chối bắt buộc ghi lý do); không tự duyệt cho mình.
@@ -121,4 +122,5 @@ docs/         yêu cầu + danh sách API
 - Giờ chấm lấy theo **giờ máy chủ**, không tin giờ trên điện thoại. Chỉ lần chấm gửi chậm do mất mạng mới dùng giờ bấm trên máy, giới hạn 72 giờ.
 - Ca qua đêm (vd 22:00–06:00) tính công cho ngày bắt đầu ca.
 - Đăng nhập sai 10 lần trong 15 phút thì tạm khoá tài khoản đó.
+- File giấy tờ lưu ở `DATA_DIR/docs/{công ty}/{nhân viên}/`, kiểm tra loại file theo nội dung (magic bytes) chứ không tin tên/mime; tải file đi qua RLS như dữ liệu khác. Thêm dữ liệu mẫu hồ sơ nhân sự vào DB đang chạy (không xoá gì, chạy lại không tạo trùng): `DATA_DIR=apps/api/data node apps/api/dist/seed-hr.js`.
 - Quyền người dùng đọc lại từ database ở mỗi yêu cầu (cache 30 giây), nên hạ quyền, cho nghỉ việc hay khoá công ty có hiệu lực gần như ngay.

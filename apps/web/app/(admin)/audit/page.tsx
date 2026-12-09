@@ -11,8 +11,11 @@ const ACTION: Record<string, string> = {
   'employee.reset_app': 'Cấp lại mã kích hoạt app', 'employee.web_password': 'Đặt mật khẩu web', 'password.change': 'Đổi mật khẩu',
   'punch.approve': 'Duyệt chấm công', 'punch.reject': 'Từ chối chấm công', 'punch.blocked_mock': 'Chặn chấm công (vị trí giả)',
   'schedule.set': 'Xếp ca', 'schedule.reset': 'Trả lịch về mặc định', 'shift.create': 'Thêm ca', 'shift.update': 'Sửa ca', 'shift.archive': 'Ngừng dùng ca',
+  'document.create': 'Thêm giấy tờ', 'document.update': 'Sửa giấy tờ', 'document.delete': 'Xoá giấy tờ',
+  'contract.create': 'Thêm hợp đồng', 'contract.update': 'Sửa hợp đồng', 'contract.delete': 'Xoá hợp đồng',
+  'dependent.create': 'Thêm người phụ thuộc', 'dependent.update': 'Sửa người phụ thuộc', 'dependent.delete': 'Xoá người phụ thuộc', 'seed.hr': 'Tạo dữ liệu mẫu hồ sơ nhân sự',
 };
-const KEY: Record<string, string> = { name: 'tên', code: 'mã', count: 'số lượng', reason: 'lý do', changes: 'thay đổi', items: 'số ô', created: 'thêm mới', updated: 'cập nhật', employees: 'nhân viên', from: 'từ', to: 'đến' };
+const KEY: Record<string, string> = { name: 'tên', code: 'mã', count: 'số lượng', reason: 'lý do', changes: 'thay đổi', items: 'số ô', created: 'thêm mới', updated: 'cập nhật', employees: 'nhân viên', from: 'từ', to: 'đến', employee: 'nhân viên', title: 'tên', type: 'loại', file: 'file', number: 'số', startDate: 'bắt đầu', endDate: 'kết thúc', relation: 'quan hệ', fromMonth: 'từ tháng', toMonth: 'đến tháng' };
 
 function detailText(d: Record<string, unknown>): string {
   if (!d || typeof d !== 'object') return '';

@@ -92,6 +92,13 @@ model Employee {
   daysOff         Int[]     @default([0]) @map("days_off")
   color           String    @default("#0f766e")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  // Hồ sơ thuế / bảo hiểm / ngân hàng (chỉ admin xem/sửa; dùng cho tính lương)
+  idNumber        String?   @map("id_number")
+  taxCode         String?   @map("tax_code")
+  siNumber        String?   @map("si_number")
+  bankName        String?   @map("bank_name")
+  bankAccount     String?   @map("bank_account")
+  bankHolder      String?   @map("bank_holder")
   @@unique([tenantId, code])
   @@unique([tenantId, phone])
   @@index([tenantId, departmentId])
@@ -148,4 +155,60 @@ model AuditLog {
   detail    Json     @default("{}")
   @@index([tenantId, at])
   @@map("audit_logs")
+}
+
+// ---------- Hồ sơ nhân sự (0003_hr) ----------
+model EmployeeDocument {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  type         String // cccd | hop_dong | bang_cap | suc_khoe | so_bhxh | so_yeu_ly_lich | khac
+  title        String
+  number       String?
+  issuedAt     DateTime? @map("issued_at") @db.Date
+  expiresAt    DateTime? @map("expires_at") @db.Date
+  note         String    @default("")
+  filePath     String?   @map("file_path")
+  mime         String?
+  size         Int?
+  originalName String?   @map("original_name")
+  uploadedBy   String?   @map("uploaded_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  @@index([tenantId, employeeId])
+  @@index([tenantId, expiresAt])
+  @@map("employee_documents")
+}
+
+model Contract {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  type       String // thu_viec | xac_dinh | khong_xac_dinh | thoi_vu
+  number     String    @default("")
+  startDate  DateTime  @map("start_date") @db.Date
+  endDate    DateTime? @map("end_date") @db.Date
+  note       String    @default("")
+  documentId String?   @map("document_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  @@index([tenantId, employeeId])
+  @@index([tenantId, endDate])
+  @@map("contracts")
+}
+
+model Dependent {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  name       String
+  relation   String // con | vo_chong | cha_me | khac
+  dob        DateTime? @db.Date
+  taxCode    String?   @map("tax_code")
+  idNumber   String?   @map("id_number")
+  fromMonth  String    @map("from_month") // YYYY-MM
+  toMonth    String?   @map("to_month") // YYYY-MM, null = còn hiệu lực
+  note       String    @default("")
+  documentId String?   @map("document_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  @@index([tenantId, employeeId])
+  @@map("dependents")
 }

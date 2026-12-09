@@ -1,8 +1,8 @@
-import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import ExcelJS from 'exceljs';
-import { employeeSchema, phoneVN } from '@cc/shared';
+import { employeeHrSchema, employeeSchema, phoneVN } from '@cc/shared';
 import { PrismaService, Tx } from './prisma.service';
 import { Allow, Me, parse, Principal, tid } from './common';
 import { audit, diff } from './audit';
@@ -12,6 +12,11 @@ import { colorFor, randomCode } from './util';
 const PUBLIC_FIELDS = { id: true, code: true, name: true, gender: true, dob: true, phone: true, email: true, departmentId: true, branchId: true, title: true, joinedAt: true,
   status: true, role: true, appActivatedAt: true, defaultShiftId: true, daysOff: true, color: true, createdAt: true } as const;
 export const COLS = ['Mã NV', 'Họ tên', 'Giới tính', 'Ngày sinh', 'SĐT', 'Email', 'Phòng ban', 'Chức vụ', 'Chi nhánh', 'Ngày vào làm', 'Ca mặc định'];
+/** Cột hồ sơ thuế/BHXH/ngân hàng (chỉ admin; khi nhập Excel là cột tuỳ chọn) */
+export const HR_COLS: [string, 'taxCode' | 'siNumber' | 'idNumber' | 'bankName' | 'bankAccount' | 'bankHolder'][] = [['MST', 'taxCode'], ['Số sổ BHXH', 'siNumber'], ['CCCD', 'idNumber'], ['Ngân hàng', 'bankName'], ['Số tài khoản', 'bankAccount'], ['Chủ tài khoản', 'bankHolder']];
+const HR_FIELDS = { idNumber: true, taxCode: true, siNumber: true, bankName: true, bankAccount: true, bankHolder: true } as const;
+/** Thân yêu cầu nhân viên = trường cơ bản + (admin) trường thuế/ngân hàng */
+const empFull = employeeSchema.merge(employeeHrSchema);
 const pad = (n: number) => String(n).padStart(2, '0');
 const norm = (s: unknown) => String(s ?? '').normalize('NFC').trim().toLowerCase();
 const vnDate = (d?: string | null) => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '');
@@ -44,10 +49,10 @@ export class EmployeesController {
   }
 
   @Get(':id')
-  one(@Me() p: Principal, @Param('id') id: string) {
+  one(@Me() p: Principal, @Param('id', ParseUUIDPipe) id: string) {
     return this.db.tenant(tid(p), async (tx) => {
       const scope = await deptScope(tx, p);
-      const e = await tx.employee.findFirst({ where: { id, ...empWhere(scope) }, select: { ...PUBLIC_FIELDS, activationCode: p.role === 'admin' } });
+      const e = await tx.employee.findFirst({ where: { id, ...empWhere(scope) }, select: { ...PUBLIC_FIELDS, ...(p.role === 'admin' ? { ...HR_FIELDS, activationCode: true } : {}) } });
       if (!e) throw new NotFoundException('Không tìm thấy nhân viên');
       return e;
     });
@@ -65,22 +70,24 @@ export class EmployeesController {
 
   @Post() @Allow('admin')
   create(@Me() p: Principal, @Body() body: unknown) {
-    const b = parse(employeeSchema, body);
+    const b = parse(empFull, body);
     return this.db.tenant(tid(p), async (tx) => {
       await this.checkRefs(tx, b); await this.checkUnique(tx, b.code, b.phone);
-      const e = await tx.employee.create({ data: { tenantId: p.tid!, ...b, email: b.email || null, color: colorFor(b.code + b.name), activationCode: randomCode(6) }, select: { ...PUBLIC_FIELDS, activationCode: true } });
+      const e = await tx.employee.create({ data: { tenantId: p.tid!, ...b, email: b.email || null, color: colorFor(b.code + b.name), activationCode: randomCode(6) }, select: { ...PUBLIC_FIELDS, ...HR_FIELDS, activationCode: true } });
       await audit(tx, p, 'employee.create', { name: e.name, code: e.code }); return e;
     });
   }
 
   @Patch(':id') @Allow('admin')
   update(@Me() p: Principal, @Param('id') id: string, @Body() body: unknown) {
-    const b = parse(employeeSchema.partial(), body);
+    // Toàn bộ API này chỉ admin (guard @Allow('admin')); trường thuế/ngân hàng thêm 1 lớp kiểm tra cho chắc.
+    if (p.role !== 'admin' && body && typeof body === 'object' && Object.keys(HR_FIELDS).some((k) => k in (body as object))) throw new ForbiddenException('Chỉ admin được sửa thông tin thuế / ngân hàng');
+    const b = parse(empFull.partial(), body);
     return this.db.tenant(tid(p), async (tx) => {
-      const o = await tx.employee.findUnique({ where: { id }, select: PUBLIC_FIELDS }); if (!o) throw new NotFoundException();
+      const o = await tx.employee.findUnique({ where: { id }, select: { ...PUBLIC_FIELDS, ...HR_FIELDS } }); if (!o) throw new NotFoundException();
       if (id === p.sub && ((b.role && b.role !== 'admin') || b.status === 'off')) throw new BadRequestException('Không thể tự hạ quyền hoặc tự cho nghỉ việc');
       await this.checkRefs(tx, b); await this.checkUnique(tx, b.code, b.phone, id);
-      const e = await tx.employee.update({ where: { id }, data: { ...b, ...(b.email !== undefined ? { email: b.email || null } : {}) }, select: PUBLIC_FIELDS });
+      const e = await tx.employee.update({ where: { id }, data: { ...b, ...(b.email !== undefined ? { email: b.email || null } : {}) }, select: { ...PUBLIC_FIELDS, ...HR_FIELDS } });
       await audit(tx, p, 'employee.update', { name: e.name, code: e.code, changes: diff(o, b) }); return e;
     });
   }
@@ -116,11 +123,11 @@ export class EmployeesController {
       const scope = await deptScope(tx, p);
       return Promise.all([tx.employee.findMany({ where: empWhere(scope), orderBy: { code: 'asc' } }), tx.department.findMany(), tx.branch.findMany(), tx.shift.findMany()]);
     });
-    const [emps, ds, bs, ss] = data; const dn = new Map(ds.map((d) => [d.id, d.name])), bn = new Map(bs.map((b) => [b.id, b.name])), sn = new Map(ss.map((s) => [s.id, s.code]));
+    const [emps, ds, bs, ss] = data; const hr = p.role === 'admin'; const dn = new Map(ds.map((d) => [d.id, d.name])), bn = new Map(bs.map((b) => [b.id, b.name])), sn = new Map(ss.map((s) => [s.id, s.code]));
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Nhân viên');
-    ws.columns = [...COLS, 'Vai trò', 'Trạng thái'].map((h) => ({ header: h, width: h === 'Họ tên' ? 26 : 16 }));
+    ws.columns = [...COLS, 'Vai trò', 'Trạng thái', ...(hr ? HR_COLS.map((c) => c[0]) : [])].map((h) => ({ header: h, width: h === 'Họ tên' || h === 'Chủ tài khoản' ? 26 : 16 }));
     ws.getRow(1).font = { bold: true };
-    for (const e of emps) ws.addRow([e.code, e.name, e.gender, vnDate(e.dob), e.phone, e.email || '', dn.get(e.departmentId), e.title, bn.get(e.branchId), vnDate(e.joinedAt), e.defaultShiftId ? sn.get(e.defaultShiftId) : '', { admin: 'Admin', manager: 'Quản lý', staff: 'Nhân viên' }[e.role], e.status === 'active' ? 'Đang làm' : 'Nghỉ việc']);
+    for (const e of emps) ws.addRow([e.code, e.name, e.gender, vnDate(e.dob), e.phone, e.email || '', dn.get(e.departmentId), e.title, bn.get(e.branchId), vnDate(e.joinedAt), e.defaultShiftId ? sn.get(e.defaultShiftId) : '', { admin: 'Admin', manager: 'Quản lý', staff: 'Nhân viên' }[e.role], e.status === 'active' ? 'Đang làm' : 'Nghỉ việc', ...(hr ? HR_COLS.map(([, k]) => e[k] || '') : [])]);
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', 'attachment; filename="nhan-vien.xlsx"');
     await wb.xlsx.write(res); res.end();
@@ -130,8 +137,8 @@ export class EmployeesController {
   async template(@Me() p: Principal, @Res() res: Response) {
     const [ds, bs, ss] = await this.db.tenant(tid(p), (tx) => Promise.all([tx.department.findMany(), tx.branch.findMany(), tx.shift.findMany({ where: { archived: false } })]));
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Nhân viên');
-    ws.columns = COLS.map((h) => ({ header: h, width: 18 })); ws.getRow(1).font = { bold: true };
-    ws.addRow(['NV0001', 'Nguyễn Văn A', 'Nam', '25/12/1995', '0901234567', 'a.nguyen@congty.vn', ds[0]?.name, 'Nhân viên', bs[0]?.name, '01/12/2026', ss[0]?.code]);
+    ws.columns = [...COLS, ...HR_COLS.map((c) => c[0])].map((h) => ({ header: h, width: 18 })); ws.getRow(1).font = { bold: true };
+    ws.addRow(['NV0001', 'Nguyễn Văn A', 'Nam', '25/12/1995', '0901234567', 'a.nguyen@congty.vn', ds[0]?.name, 'Nhân viên', bs[0]?.name, '01/12/2026', ss[0]?.code, '8123456789', '7912345678', '079095001234', 'Vietcombank', '1012345678', 'NGUYEN VAN A']);
     const help = wb.addWorksheet('Danh mục');
     help.addRow(['Phòng ban', 'Chi nhánh', 'Mã ca']); help.getRow(1).font = { bold: true };
     for (let i = 0; i < Math.max(ds.length, bs.length, ss.length); i++) help.addRow([ds[i]?.name ?? '', bs[i]?.name ?? '', ss[i] ? ss[i].code + ' (' + ss[i].name + ')' : '']);
@@ -154,7 +161,7 @@ export class EmployeesController {
     const miss = ['Mã NV', 'Họ tên', 'SĐT', 'Phòng ban'].filter((h) => idx(h) < 0);
     if (miss.length) throw new BadRequestException('Thiếu cột: ' + miss.join(', '));
     const raw: { row: number; v: Record<string, unknown> }[] = [];
-    ws.eachRow((r, n) => { if (n === 1) return; const v: Record<string, unknown> = {}; COLS.forEach((c) => { const i = idx(c); v[c] = i >= 0 ? cellText(r.getCell(i).value) : ''; });
+    ws.eachRow((r, n) => { if (n === 1) return; const v: Record<string, unknown> = {}; [...COLS, ...HR_COLS.map((c) => c[0])].forEach((c) => { const i = idx(c); v[c] = i >= 0 ? cellText(r.getCell(i).value) : ''; });
       if (Object.values(v).some((x) => String(x ?? '').trim())) raw.push({ row: n, v }); });
     if (raw.length > 2000) throw new BadRequestException('Tối đa 2000 dòng mỗi lần');
 
@@ -171,13 +178,16 @@ export class EmployeesController {
         const dob = parseDate(v['Ngày sinh']); if (dob === null) err.push('Ngày sinh sai định dạng');
         const joined = parseDate(v['Ngày vào làm']); if (joined === null) err.push('Ngày vào làm sai định dạng');
         const email = String(v['Email'] ?? '').trim(); if (email && !/^\S+@\S+\.\S+$/.test(email)) err.push('Email sai');
+        // cột thuế/ngân hàng: tuỳ chọn, ô trống = giữ nguyên
+        const hrIn: Record<string, string> = {}; for (const [h, k] of HR_COLS) { const s = String(v[h] ?? '').trim(); if (s) hrIn[k] = s; }
+        const hrP = employeeHrSchema.partial().safeParse(hrIn); if (!hrP.success) err.push(...hrP.error.issues.map((i) => i.message));
         const ex = emps.find((e) => e.code === code);
         if (ph.success && emps.some((e) => e.phone === phone && e.code !== code)) err.push('SĐT trùng nhân viên khác');
         if (code) { if (codes.has(code)) err.push('Trùng mã với dòng ' + codes.get(code)); else codes.set(code, row); }
         if (ph.success) { if (phones.has(phone)) err.push('Trùng SĐT với dòng ' + phones.get(phone)); else phones.set(phone, row); }
         return { row, code, name, phone, errors: err, action: ex ? 'update' : 'create', existingId: ex?.id,
           data: { code, name, phone, gender: /nữ|nu\b|^f/i.test(String(v['Giới tính'] ?? '')) ? 'Nữ' : 'Nam', email: email || null, departmentId: dp?.id, branchId: br?.id, title: String(v['Chức vụ'] ?? '').trim() || 'Nhân viên',
-            ...(dob ? { dob } : {}), ...(joined ? { joinedAt: joined } : {}), ...(sh ? { defaultShiftId: sh.id } : {}) } };
+            ...(dob ? { dob } : {}), ...(joined ? { joinedAt: joined } : {}), ...(sh ? { defaultShiftId: sh.id } : {}), ...(hrP.success ? Object.fromEntries(Object.entries(hrP.data).filter(([, x]) => x)) : {}) } };
       });
       const valid = rows.filter((r) => !r.errors.length);
       const summary = { total: rows.length, valid: valid.length, invalid: rows.length - valid.length, create: valid.filter((r) => r.action === 'create').length, update: valid.filter((r) => r.action === 'update').length };
