@@ -46,7 +46,7 @@ export default function LoginPage() {
         {err && <div className="err-box">{err}</div>}
         <button className="btn primary" style={{ width: '100%', height: 42 }} disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
         <div className="row between small"><span className="muted">Quên mật khẩu? Nhờ admin công ty cấp lại.</span><Link href="/owner/">Chủ hệ thống →</Link></div>
-        <div className="small" style={{ marginTop: 14, textAlign: 'center' }}><a href="/tai/">📱 Tải app chấm công cho nhân viên</a></div>
+        <div className="small" style={{ marginTop: 14, textAlign: 'center' }}><a href="/download/">📱 Tải app chấm công cho nhân viên</a></div>
       </form>
     </div></div>
   );

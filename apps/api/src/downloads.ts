@@ -1,4 +1,4 @@
-/* Trang tải app cho nhân viên: /tai/
+/* Trang tải app cho nhân viên: /download/
    - Android: nút tải file APK (DATA_DIR/downloads/cham-cong.apk) + hướng dẫn cài
    - iPhone: hướng dẫn "Thêm vào Màn hình chính" cho bản web /app/
    - Máy tính: mã QR để quét bằng điện thoại */
@@ -25,10 +25,10 @@ function apkInfo() {
 
 function page(origin: string, qrSvg: string) {
   const apk = apkInfo();
-  const dlUrl = apk ? `/tai/cham-cong.apk?v=${apk.v}` : '';
+  const dlUrl = apk ? `/download/cham-cong.apk?v=${apk.v}` : '';
   const ver = apk ? `Phiên bản ${apk.version}${apk.build ? ' (' + apk.build + ')' : ''} · ${apk.mb} MB · ${apk.date.split('-').reverse().join('/')}` : '';
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tải app Chấm Công</title><link rel="icon" href="/tai/icon.png"><meta name="theme-color" content="#0f766e">
+<title>Tải app Chấm Công</title><link rel="icon" href="/download/icon.png"><meta name="theme-color" content="#0f766e">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f6fa;color:#1c2433}
 .hero{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;padding:32px 20px 70px;text-align:center}
@@ -44,7 +44,7 @@ ol{padding-left:20px;margin:10px 0 0;line-height:1.6}li{margin-bottom:4px}
 .tag{display:inline-block;font-size:12px;background:#fff5e5;color:#b45309;border-radius:999px;padding:2px 10px;margin-top:6px}
 .foot{text-align:center;font-size:13px;color:#98a2b3;margin-top:18px}a{color:#0f766e}
 </style></head><body>
-<div class="hero"><img src="/tai/icon.png" alt=""><h1>Chấm Công</h1><p>App chấm công cho nhân viên — GPS, wifi công ty, ảnh xác nhận</p></div>
+<div class="hero"><img src="/download/icon.png" alt=""><h1>Chấm Công</h1><p>App chấm công cho nhân viên — GPS, wifi công ty, ảnh xác nhận</p></div>
 <div class="wrap">
   <div class="card" id="android">
     <h2>🤖 Điện thoại Android</h2>
@@ -71,7 +71,7 @@ ol{padding-left:20px;margin:10px 0 0;line-height:1.6}li{margin-bottom:4px}
   </div>
   <div class="card hide" id="pc">
     <h2>💻 Đang mở trên máy tính?</h2>
-    <div class="qr">${qrSvg}<div class="muted">Quét mã này bằng camera điện thoại để mở trang tải app.<br><br><b>${esc(origin)}/tai/</b><br><br>Hoặc <a href="/app/">dùng thử bản web</a>.</div></div>
+    <div class="qr">${qrSvg}<div class="muted">Quét mã này bằng camera điện thoại để mở trang tải app.<br><br><b>${esc(origin)}/download/</b><br><br>Hoặc <a href="/app/">dùng thử bản web</a>.</div></div>
   </div>
   <div class="foot">Quản trị công ty? <a href="/login/">Đăng nhập web quản trị →</a></div>
 </div>
@@ -87,19 +87,21 @@ else{$('pc').classList.remove('hide');var w=document.querySelector('.wrap');w.in
 
 export function mountDownloads(http: express.Express) {
   const qrCache = new Map<string, string>();
-  http.get(['/tai', '/tai/'], async (req, res) => {
+  http.get(['/download', '/download/'], async (req, res) => {
     const origin = `${req.protocol}://${req.get('host')}`;
     let qr = qrCache.get(origin);
-    if (!qr) { qr = await QRCode.toString(origin + '/tai/', { type: 'svg', margin: 1, color: { dark: '#0f766e', light: '#ffffff' } }); qrCache.set(origin, qr); }
+    if (!qr) { qr = await QRCode.toString(origin + '/download/', { type: 'svg', margin: 1, color: { dark: '#0f766e', light: '#ffffff' } }); qrCache.set(origin, qr); }
     res.setHeader('Cache-Control', 'no-cache');
     res.type('html').send(page(origin, qr));
   });
-  http.get('/tai/icon.png', (_req, res) => { if (!existsSync(ICON)) return res.sendStatus(404); res.setHeader('Cache-Control', 'public, max-age=86400'); res.sendFile(ICON); });
-  http.get('/tai/cham-cong.apk', (_req, res) => {
+  http.get('/download/icon.png', (_req, res) => { if (!existsSync(ICON)) return res.sendStatus(404); res.setHeader('Cache-Control', 'public, max-age=86400'); res.sendFile(ICON); });
+  http.get('/download/cham-cong.apk', (_req, res) => {
     if (!existsSync(APK)) return res.status(404).send('Chưa có bản Android');
     res.setHeader('Cache-Control', 'no-cache');
     res.type('application/vnd.android.package-archive');
     res.download(APK, 'ChamCong.apk');
   });
-  http.get('/tai/version.json', (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.json(apkInfo()); });
+  http.get('/download/version.json', (_req, res) => { res.setHeader('Cache-Control', 'no-cache'); res.json(apkInfo()); });
+  // Link cũ /tai/... → /download/... (giữ cho người đã nhận link cũ)
+  http.get(/^\/tai(\/.*)?$/, (req, res) => res.redirect(301, '/download' + (req.params[0] || '/')));
 }

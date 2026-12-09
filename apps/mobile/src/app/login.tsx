@@ -86,7 +86,7 @@ export default function LoginScreen() {
               {mode === 'activate' ? 'Chưa có mã kích hoạt? Liên hệ phòng nhân sự (HR).' : 'Quên mật khẩu? Nhờ HR cấp lại mã kích hoạt rồi chọn “Kích hoạt lần đầu”.'}
             </T>
             {Platform.OS === 'web' && (
-              <Pressable testID="get-app" onPress={() => { window.location.href = '/tai/'; }} style={{ marginTop: 6, backgroundColor: C.brandSoft, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Pressable testID="get-app" onPress={() => { window.location.href = '/download/'; }} style={{ marginTop: 6, backgroundColor: C.brandSoft, borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Ionicons name="download-outline" size={22} color={C.brand} />
                 <View style={{ flex: 1 }}>
                   <T b="semi" style={{ color: C.brand }}>Tải app về điện thoại</T>

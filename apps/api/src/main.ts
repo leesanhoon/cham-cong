@@ -18,7 +18,7 @@ async function bootstrap() {
   app.disable('x-powered-by');
   const http = app.getHttpAdapter().getInstance() as express.Express;
   const longCache = (res: express.Response, p: string) => { if (p.includes('/_next/static/') || p.includes('/_expo/static/')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); };
-  // Trang tải app nhân viên ở /tai/ (APK Android + hướng dẫn iPhone + QR)
+  // Trang tải app nhân viên ở /download/ (APK Android + hướng dẫn iPhone + QR)
   mountDownloads(http);
   // App nhân viên (Expo web) ở /app — đường dẫn không có file thì trả index.html (SPA)
   if (existsSync(APP_DIR)) {
