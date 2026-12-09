@@ -16,11 +16,14 @@ export const ROLE_LABEL: Record<string, string> = { admin: 'Admin', manager: 'Qu
 export const PLAN_LABEL: Record<string, string> = { trial: 'Dùng thử', standard: 'Tiêu chuẩn', business: 'Doanh nghiệp' };
 
 /** Nhãn + màu badge cho mã ngày công (nhãn lấy từ @cc/shared) */
-const CODE_KIND: Record<DayCode, string> = { ok: 'ok', late: 'warn', absent: 'bad', noout: 'warn', noin: 'warn', working: 'info', notyet: 'bad', pending: 'info', off: '', future: '', extra: 'info' };
+const CODE_KIND: Record<DayCode, string> = { ok: 'ok', late: 'warn', absent: 'bad', noout: 'warn', noin: 'warn', working: 'info', notyet: 'bad', pending: 'info', off: '', future: '', extra: 'info', leave: 'brand' };
 export const codeLabel = (c: DayCode) => DAY_CODE_LABEL[c];
 export const codeKind = (c: DayCode) => CODE_KIND[c];
-const CELL_CLASS: Record<DayCode, string> = { ok: 'c-ok', late: 'c-late', absent: 'c-absent', noout: 'c-half', noin: 'c-half', working: 'c-ok', notyet: 'c-absent', pending: 'c-pending', off: 'c-off', future: '', extra: 'c-pending' };
+const CELL_CLASS: Record<DayCode, string> = { ok: 'c-ok', late: 'c-late', absent: 'c-absent', noout: 'c-half', noin: 'c-half', working: 'c-ok', notyet: 'c-absent', pending: 'c-pending', off: 'c-off', future: '', extra: 'c-pending', leave: 'c-leave' };
 export const cellOf = (c: DayCode): [string, string] => [DAY_CODE_CELL[c], CELL_CLASS[c]];
+/** Ô bảng công có nghỉ phép: P/R/KL/Ô/TS/CT (nửa ngày: ½P…) */
+export const cellOfDay = (d: { code: DayCode; leave?: { cell: string; part: string; paid: boolean; countsAsWork: boolean } | null }): [string, string] =>
+  d.leave ? [(d.leave.part === 'full' ? '' : '½') + d.leave.cell, d.leave.paid || d.leave.countsAsWork ? 'c-leave' : 'c-leave-u'] : cellOf(d.code);
 
 export const PUNCH_STATUS: Record<string, [string, string]> = { ok: ['Hợp lệ', 'ok'], pending: ['Chờ duyệt', 'info'], approved: ['Đã duyệt (ngoài vùng)', 'ok'], rejected: ['Đã từ chối', 'bad'] };
 export const METHOD_LABEL: Record<string, string> = { gps: 'GPS trong vùng', wifi: 'Wifi công ty', none: 'Ngoài vùng' };

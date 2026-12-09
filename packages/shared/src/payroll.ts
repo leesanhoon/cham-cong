@@ -86,6 +86,8 @@ export interface PayInput {
   allowances: AllowanceIn[]; ot: OtIn[]; adjustments: AdjustmentIn[];
   insuranceSalary: number | null; insuranceOn: boolean; region: number;
   dependents: number; lateCount: number; lateMinutes: number;
+  /** Ngày nghỉ có lương (phép năm, việc riêng) đã gộp trong congThucTe — chỉ để hiển thị */
+  paidLeaveDays?: number; unpaidLeaveDays?: number; congTacDays?: number;
 }
 export interface PayLine { group: 'cong' | 'thu_nhap' | 'bao_hiem' | 'thue' | 'khau_tru' | 'tong'; label: string; detail?: string; amount: number }
 export interface PayResult {
@@ -104,7 +106,10 @@ export function computePay(i: PayInput, s: PayrollSettingsData): PayResult {
   const cc = Math.max(0, i.congChuan), ct = Math.max(0, i.congThucTe);
   const ratio = cc > 0 ? Math.min(1, ct / cc) : 0;
   L.push({ group: 'cong', label: 'Công chuẩn', detail: 'Số ngày có ca trong tháng (ca ≤ 5 giờ tính ½)', amount: cc });
-  L.push({ group: 'cong', label: 'Công thực tế', detail: 'Ngày đủ công + ½ ngày thiếu chấm + ngày lễ có ca', amount: ct });
+  L.push({ group: 'cong', label: 'Công thực tế', detail: 'Ngày đủ công + ½ ngày thiếu chấm + ngày lễ có ca' + (i.paidLeaveDays ? ' + nghỉ phép có lương' : '') + (i.congTacDays ? ' + công tác' : ''), amount: ct });
+  if (i.paidLeaveDays) L.push({ group: 'cong', label: 'Nghỉ phép có lương', detail: 'Phép năm, việc riêng có lương (đã tính trong công thực tế)', amount: i.paidLeaveDays });
+  if (i.congTacDays) L.push({ group: 'cong', label: 'Công tác', detail: 'Tính như ngày đi làm (đã tính trong công thực tế)', amount: i.congTacDays });
+  if (i.unpaidLeaveDays) L.push({ group: 'cong', label: 'Nghỉ không lương', detail: 'Không lương / ốm / thai sản (BHXH chi trả ốm, thai sản) — không tính công', amount: i.unpaidLeaveDays });
 
   // 1) Lương theo công / theo giờ
   let luong: number;

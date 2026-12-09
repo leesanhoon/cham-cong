@@ -7,8 +7,9 @@ import type { Employee, Punch } from '@/lib/types';
 import { SalaryTab } from '@/lib/payroll';
 import { Avatar, Drawer, ErrorBox, fmtDate, PUNCH_STATUS, Spinner, useConfirm, useLoad, useToast, WD } from '@/lib/ui';
 import { ContractsTab, DependentsTab, DocsTab } from '@/lib/hr';
+import { LeaveTab } from '@/lib/leave';
 
-type Tab = 'info' | 'hist' | 'docs' | 'contracts' | 'deps' | 'salary';
+type Tab = 'info' | 'hist' | 'docs' | 'contracts' | 'deps' | 'salary' | 'leave';
 const HR_KEYS = ['idNumber', 'taxCode', 'siNumber', 'bankName', 'bankAccount', 'bankHolder'] as const;
 
 type Filter = { q: string; dept: string; branch: string; status: string };
@@ -75,7 +76,7 @@ function EmpDrawer({ emp, all, initTab, onClose, onSaved }: { emp: Employee | nu
   const a = useAdmin(); const toast = useToast(); const confirm = useConfirm();
   const isNew = !emp; const ro = !a.isAdmin;
   const [v, setV] = useState<Partial<Employee>>(() => emp ? { ...emp } : blank(a, all.length));
-  const [tab, setTab] = useState<Tab>(initTab && emp && (a.isAdmin || initTab === 'hist') ? initTab : 'info');
+  const [tab, setTab] = useState<Tab>(initTab && emp && (a.isAdmin || initTab === 'hist' || initTab === 'leave') ? initTab : 'info');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [actCode, setActCode] = useState<string | null>(null);
@@ -118,7 +119,7 @@ function EmpDrawer({ emp, all, initTab, onClose, onSaved }: { emp: Employee | nu
     try { const r = await api<{ password: string; login: string }>(`/employees/${emp.id}/web-password`, { method: 'POST' }); setWebPw(r); } catch (e: any) { toast(e.message, 'bad'); }
   }
 
-  const footer = ro || tab === 'docs' || tab === 'contracts' || tab === 'deps' || tab === 'salary' ? <button className="btn" onClick={onClose}>Đóng</button> : <>
+  const footer = ro || tab === 'docs' || tab === 'contracts' || tab === 'deps' || tab === 'salary' || tab === 'leave' ? <button className="btn" onClick={onClose}>Đóng</button> : <>
     {!isNew && <button className="btn danger" style={{ marginRight: 'auto' }} onClick={quit}>{emp!.status === 'active' ? 'Cho nghỉ việc' : 'Cho đi làm lại'}</button>}
     <button className="btn" onClick={onClose}>Huỷ</button><button className="btn primary" onClick={save} disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu'}</button></>;
 
@@ -129,7 +130,9 @@ function EmpDrawer({ emp, all, initTab, onClose, onSaved }: { emp: Employee | nu
         <button className={tab === 'contracts' ? 'on' : ''} onClick={() => setTab('contracts')}>Hợp đồng</button>
         <button className={tab === 'deps' ? 'on' : ''} onClick={() => setTab('deps')}>Người phụ thuộc</button>
         <button className={tab === 'salary' ? 'on' : ''} onClick={() => setTab('salary')}>Lương</button></>}
+      {!isNew && <button id="tab-leave" className={tab === 'leave' ? 'on' : ''} onClick={() => setTab('leave')}>Nghỉ phép</button>}
       {!isNew && <button className={tab === 'hist' ? 'on' : ''} onClick={() => setTab('hist')}>Chấm công gần đây</button>}</div>
+    {emp && tab === 'leave' && <LeaveTab emp={emp} />}
     {emp && tab === 'docs' && <DocsTab emp={emp} />}
     {emp && tab === 'contracts' && <ContractsTab emp={emp} />}
     {emp && tab === 'deps' && <DependentsTab emp={emp} />}

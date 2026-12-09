@@ -1,3 +1,4 @@
+require('./_guard');
 // Tính lương: (1) kiểm tra công thức thuế TNCN / bảo hiểm bằng ví dụ tính tay, (2) quyền + cô lập dữ liệu lương, khoá bảng lương, xuất Excel.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');

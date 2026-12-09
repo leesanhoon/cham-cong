@@ -140,6 +140,7 @@ model Punch {
   reviewedBy   String?   @map("reviewed_by") @db.Uuid
   reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz
   reviewReason String?   @map("review_reason")
+  source       String    @default("app") // app | giai_trinh
   @@index([tenantId, workDate])
   @@index([tenantId, status])
   @@index([employeeId, workDate])
@@ -366,4 +367,96 @@ model PayrollAdjustment {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
   @@index([tenantId, runId])
   @@map("payroll_adjustments")
+}
+
+// ================= NGHỈ PHÉP & GIẢI TRÌNH (0005) =================
+model LeaveType {
+  id                String   @id @default(uuid()) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  key               String?
+  name              String
+  cell              String // P | R | KL | Ô | TS | CT
+  paid              Boolean  @default(true)
+  usesBalance       Boolean  @default(false) @map("uses_balance")
+  countsAsWork      Boolean  @default(false) @map("counts_as_work")
+  requiresDocument  Boolean  @default(false) @map("requires_document")
+  maxDaysPerRequest Float?   @map("max_days_per_request")
+  color             String   @default("#0f766e")
+  sortOrder         Int      @default(0) @map("sort_order")
+  note              String   @default("")
+  archived          Boolean  @default(false)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@unique([id, tenantId])
+  @@unique([tenantId, key])
+  @@map("leave_types")
+}
+
+model LeaveSetting {
+  tenantId  String   @id @map("tenant_id") @db.Uuid
+  data      Json     @default("{}")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  updatedBy String?  @map("updated_by") @db.Uuid
+  @@map("leave_settings")
+}
+
+model LeaveRequest {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  leaveTypeId  String    @map("leave_type_id") @db.Uuid
+  fromDate     String    @map("from_date")
+  toDate       String    @map("to_date")
+  part         String    @default("full") // full | am | pm
+  days         Float
+  dates        Json      @default("[]") // [{date, w}]
+  reason       String    @default("")
+  status       String    @default("pending") // pending | approved | rejected | cancelled
+  filePath     String?   @map("file_path")
+  mime         String?
+  originalName String?   @map("original_name")
+  createdBy    String?   @map("created_by") @db.Uuid
+  reviewedBy   String?   @map("reviewed_by") @db.Uuid
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz
+  reviewReason String?   @map("review_reason")
+  cancelledBy  String?   @map("cancelled_by") @db.Uuid
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  @@index([tenantId, status])
+  @@index([employeeId, fromDate, toDate])
+  @@map("leave_requests")
+}
+
+model LeaveAdjustment {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  employeeId String   @map("employee_id") @db.Uuid
+  year       Int
+  days       Float
+  reason     String
+  createdBy  String?  @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  @@index([employeeId, year])
+  @@map("leave_adjustments")
+}
+
+model AttendanceExplanation {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  workDate     String    @map("work_date")
+  type         String // quen_vao | quen_ra | tre_som | loi_thiet_bi
+  inTime       String?   @map("in_time")
+  outTime      String?   @map("out_time")
+  reason       String    @default("")
+  status       String    @default("pending")
+  overLimit    Boolean   @default(false) @map("over_limit")
+  punchIds     String[]  @default([]) @map("punch_ids") @db.Uuid
+  createdBy    String?   @map("created_by") @db.Uuid
+  reviewedBy   String?   @map("reviewed_by") @db.Uuid
+  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz
+  reviewReason String?   @map("review_reason")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  @@index([tenantId, status])
+  @@index([employeeId, workDate])
+  @@map("attendance_explanations")
 }

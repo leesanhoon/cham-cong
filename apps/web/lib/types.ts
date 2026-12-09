@@ -33,20 +33,22 @@ export interface EmpLite { id: string; code: string; name: string; departmentId:
 export interface Punch {
   id: string; employeeId: string; workDate: string; type: 'in' | 'out'; at: string; time: string; shiftId: string | null; branchId: string;
   distanceM: number | null; accuracy: number | null; lat: number | null; lng: number | null; wifiSsid: string | null;
-  method: 'gps' | 'wifi' | 'none'; status: 'ok' | 'pending' | 'approved' | 'rejected'; note: string; offline: boolean; hasPhoto: boolean;
+  method: 'gps' | 'wifi' | 'none'; status: 'ok' | 'pending' | 'approved' | 'rejected'; note: string; offline: boolean; hasPhoto: boolean; source?: 'app' | 'giai_trinh';
   reviewReason: string | null; reviewedAt: string | null;
   employee?: EmpLite; branch?: Branch;
 }
 
-export interface DaySummary { code: DayCode; work: number; late: number; early: number; inMin: number | null; outMin: number | null; pending: boolean }
+export interface DayLeave { cell: string; part: 'full' | 'am' | 'pm'; paid: boolean; countsAsWork: boolean; name: string }
+export interface DaySummary { code: DayCode; work: number; late: number; early: number; inMin: number | null; outMin: number | null; pending: boolean; leave?: DayLeave | null; leavePaid?: number; leaveUnpaid?: number; excused?: boolean }
 export interface TsDay extends DaySummary { date: string; shiftId: string | null }
-export interface Totals { work: number; lateCount: number; lateMin: number; earlyMin: number; absent: number; missing: number; pending: number }
+export interface Totals { work: number; lateCount: number; lateMin: number; earlyMin: number; absent: number; missing: number; pending: number; leavePaid: number; leaveUnpaid: number; congTac: number }
 export interface Timesheet { month: string; dates: string[]; shifts: Shift[]; employees: (EmpLite & { days: TsDay[]; totals: Totals })[] }
 
 export interface Dashboard {
   today: string; employees: number; scheduled: number; onTime: number; late: number;
   notYet: (EmpLite & { shift: Shift | null })[]; pending: number; week: { date: string; on: number; total: number }[];
   latest: (Punch & { employee?: EmpLite & { title?: string } })[];
+  onLeave: (EmpLite & { leave: DayLeave })[]; leavePending: number; explainPending: number;
 }
 
 export interface ScheduleResp { dates: string[]; employees: { id: string; code: string; name: string; departmentId: string; defaultShiftId: string | null; daysOff: number[]; days: { shiftId: string | null; manual: boolean }[] }[] }

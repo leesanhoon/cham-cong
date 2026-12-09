@@ -22,9 +22,9 @@ export async function attendanceFacts(tx: Tx, emps: Emp[], month: string, s: Pay
   const { dates } = monthRange(month);
   const [{ out, sById }, hols] = await Promise.all([summarize(tx, emps, dates), tx.holiday.findMany({ where: { date: { gte: dates[0], lte: dates[dates.length - 1] } } })]);
   const holidays = new Set(hols.filter((h) => h.paid).map((h) => h.date));
-  const res = new Map<string, { congChuan: number; congThucTe: number; workedHours: number; holidayHours: number; lateCount: number; lateMinutes: number; earlyMinutes: number; days: { date: string; code: string; work: number; scheduled: boolean; holiday: boolean; otMin: number; shift: string | null }[] }>();
+  const res = new Map<string, { congChuan: number; congThucTe: number; workedHours: number; holidayHours: number; lateCount: number; lateMinutes: number; earlyMinutes: number; paidLeave: number; unpaidLeave: number; congTac: number; leaveHours: number; days: { date: string; code: string; work: number; scheduled: boolean; holiday: boolean; otMin: number; shift: string | null }[] }>();
   for (const e of emps) {
-    const f = { congChuan: 0, congThucTe: 0, workedHours: 0, holidayHours: 0, lateCount: 0, lateMinutes: 0, earlyMinutes: 0, days: [] as any[] };
+    const f = { congChuan: 0, congThucTe: 0, workedHours: 0, holidayHours: 0, lateCount: 0, lateMinutes: 0, earlyMinutes: 0, paidLeave: 0, unpaidLeave: 0, congTac: 0, leaveHours: 0, days: [] as any[] };
     for (const d of dates) {
       const sm = out.get(e.id + '|' + d)!; const sh = sm.shiftId ? sById.get(sm.shiftId) ?? null : null;
       const hol = holidays.has(d);
@@ -40,6 +40,13 @@ export async function attendanceFacts(tx: Tx, emps: Emp[], month: string, s: Pay
           ot = otMinutesOfDay(sh, sm.inMin, sm.outMin, s);
           if (sm.late) { f.lateCount++; f.lateMinutes += sm.late; }
           f.earlyMinutes += sm.early;
+        }
+        // nghỉ phép có lương (phép năm, việc riêng) tính vào công thực tế; không lương / ốm / thai sản thì không
+        if (!hol && sm.leave) {
+          const lw = sm.leave.part === 'full' ? full : full / 2;
+          if (sm.leave.countsAsWork) { f.congTac += lw; f.workedHours += shiftHours(sh) * (lw / full); }
+          else if (sm.leavePaid) { work += sm.leavePaid; f.paidLeave += sm.leavePaid; f.leaveHours += shiftHours(sh) * (sm.leavePaid / full); }
+          else f.unpaidLeave += sm.leaveUnpaid || 0;
         }
         f.congThucTe += work;
       } else if (sm.inMin != null && sm.outMin != null) ot = otMinutesOfDay(null, sm.inMin, sm.outMin, s); // làm ngày không có ca
@@ -92,7 +99,8 @@ export async function computeMonth(tx: Tx, month: string, runId: string | null):
     const myAllow = allowances.filter((a) => a.employeeId === e.id).map((a) => ({ a, t: tById.get(a.allowanceTypeId)! })).filter((x) => x.t && !x.t.archived).sort((x, y) => x.t.sortOrder - y.t.sortOrder);
     const input: PayInput = {
       payType: prof.payType as 'thang' | 'gio', baseSalary: prof.baseSalary, hourlyRate: prof.hourlyRate,
-      congChuan: f.congChuan, congThucTe: f.congThucTe, workedHours: f.workedHours, paidHolidayHours: prof.payType === 'gio' ? f.holidayHours : 0,
+      congChuan: f.congChuan, congThucTe: f.congThucTe, workedHours: f.workedHours, paidHolidayHours: prof.payType === 'gio' ? f.holidayHours + f.leaveHours : 0,
+      paidLeaveDays: f.paidLeave, unpaidLeaveDays: f.unpaidLeave, congTacDays: f.congTac,
       allowances: myAllow.map(({ a, t }) => ({ name: t.name, amount: a.amount, taxable: t.taxable, taxFreeCap: t.taxFreeCap, insurance: t.insurance, prorate: t.prorate, lostIfLateOver: t.lostIfLateOver })),
       ot: ots.filter((o) => o.employeeId === e.id).map((o) => { const day = f.days.find((d) => d.date === o.workDate); const r = otRateFor(o.workDate, !!day?.scheduled, attendance.holidays, s); return { date: o.workDate, minutes: o.minutesApproved ?? o.minutesRequested, ...r }; }),
       adjustments: adjs.filter((a) => a.employeeId === e.id).map((a) => ({ type: a.type as any, amount: a.amount, taxable: a.taxable, note: a.note })),
@@ -106,7 +114,7 @@ export async function computeMonth(tx: Tx, month: string, runId: string | null):
       profile: { id: prof.id, effectiveFrom: ymdOf(prof.effectiveFrom), payType: prof.payType, baseSalary: prof.baseSalary, hourlyRate: prof.hourlyRate, insuranceSalary: prof.insuranceSalary, insuranceMode: prof.insuranceMode },
       insurance: ins, contract: contract ? { type: contract.type, startDate: ymdOf(contract.startDate), endDate: ymdOf(contract.endDate) } : null,
       dependents: deps.filter((d) => d.employeeId === e.id).map((d) => ({ name: d.name, relation: d.relation, fromMonth: d.fromMonth, toMonth: d.toMonth })),
-      attendance: { congChuan: f.congChuan, congThucTe: f.congThucTe, workedHours: f.workedHours, holidayHours: f.holidayHours, lateCount: f.lateCount, lateMinutes: f.lateMinutes, earlyMinutes: f.earlyMinutes },
+      attendance: { congChuan: f.congChuan, congThucTe: f.congThucTe, workedHours: f.workedHours, holidayHours: f.holidayHours, lateCount: f.lateCount, lateMinutes: f.lateMinutes, earlyMinutes: f.earlyMinutes, paidLeave: f.paidLeave, unpaidLeave: f.unpaidLeave, congTac: f.congTac },
       settingsFrom: effectiveFrom,
     } });
   }

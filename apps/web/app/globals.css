@@ -117,7 +117,7 @@ body{min-height:100vh}
 .ts td.c{cursor:pointer;font-weight:700}
 .ts td.c:hover{outline:2px solid var(--brand-2);outline-offset:-2px}
 .ts .we{background:#fafafa}
-.c-ok{color:var(--ok)}.c-late{color:var(--warn);background:var(--warn-soft)}.c-absent{color:var(--bad);background:var(--bad-soft)}.c-pending{color:var(--info);background:var(--info-soft)}.c-off{color:#b0b7c3}.c-half{color:var(--warn)}
+.c-ok{color:var(--ok)}.c-late{color:var(--warn);background:var(--warn-soft)}.c-absent{color:var(--bad);background:var(--bad-soft)}.c-pending{color:var(--info);background:var(--info-soft)}.c-off{color:#b0b7c3}.c-half{color:var(--warn)}.c-leave{color:#0f766e;background:#e6f4f1;font-weight:700}.c-leave-u{color:#667085;background:#f2f4f7;font-weight:700}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
 .legend span b{margin-right:4px}
 .sched td.cell{cursor:pointer;padding:4px}
@@ -204,3 +204,9 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px}
 .kv>div{background:#f8fafc;border:1px solid var(--line2);border-radius:10px;padding:10px 12px}
 .kv b{display:block;font-size:17px;margin-top:2px}
 .card p.small{max-width:62ch}
+
+/* Đơn từ: lịch nghỉ */
+.lv-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.lv-cal .h{font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+.lv-cal .d{min-height:96px;border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff;font-size:12px}.lv-cal .d.we{background:#fafafa}.lv-cal .d.hol{background:#fff7ed}.lv-cal .d.today{outline:2px solid var(--brand)}
+.lv-cal .d .n{font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between}.lv-cal .it{display:block;border-radius:6px;padding:1px 6px;margin-top:3px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-cal .it.pend{opacity:.55;border:1px dashed #0006}
+.bal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.bal div{background:var(--bg,#f6f7f9);border-radius:10px;padding:8px 10px}.bal b{display:block;font-size:20px}.bal span{font-size:12px;color:var(--muted)}

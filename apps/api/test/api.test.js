@@ -1,3 +1,4 @@
+require('./_guard');
 // Test tích hợp: chạy với API đang bật (API_URL) + kết nối DB (APP_DATABASE_URL).
 // Trọng tâm: công ty này KHÔNG đọc/ghi được dữ liệu công ty khác, ở cả lớp API lẫn lớp database.
 const { test, before, after } = require('node:test');

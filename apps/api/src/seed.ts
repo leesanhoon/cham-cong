@@ -8,6 +8,7 @@ import { DATA_DIR } from './attendance.controller';
 import { fillDemoPhotos } from './demo-photos';
 import { seedHr } from './seed-hr';
 import { seedPayroll } from './seed-payroll';
+import { seedLeave } from './seed-leave';
 
 const db = new PrismaClient({ datasources: { db: { url: process.env.DATABASE_URL } } });
 function rng(seed: string) { let s = 0; for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0; s = s || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -150,7 +151,8 @@ async function main() {
     await db.auditLog.create({ data: { tenantId: t.id, actorName: 'Hệ thống', action: 'seed', detail: { employees: emps.length, punches: punches.length } } });
     const hr = await seedHr(db, t.id, { files: !process.env.SEED_NO_PHOTOS });   // hợp đồng, CCCD, người phụ thuộc, MST/ngân hàng
     const pay = await seedPayroll(db, t.id);   // hồ sơ lương, phụ cấp, ngày lễ, tăng ca, bảng lương mẫu
-    console.log(`${sp.code}: ${emps.length} nhân viên, ${punches.length} lần chấm, ${hr.contracts} hợp đồng, ${hr.documents} giấy tờ, ${hr.dependents} người phụ thuộc, ${pay.profiles} hồ sơ lương, bảng lương ${pay.runs.join(', ') || '—'}`);
+    const lv = await seedLeave(db, t.id);      // loại nghỉ, đơn nghỉ phép, giải trình; tính lại bảng lương nháp
+    console.log(`${sp.code}: ${emps.length} nhân viên, ${punches.length} lần chấm, ${hr.contracts} hợp đồng, ${hr.documents} giấy tờ, ${hr.dependents} người phụ thuộc, ${pay.profiles} hồ sơ lương, bảng lương ${pay.runs.join(', ') || '—'}, ${lv.requests} đơn nghỉ, ${lv.explanations} giải trình`);
   }
   console.log('\nChủ hệ thống: ' + ownerEmail + ' / (mật khẩu demo)');
   console.log('Tài khoản quản trị mẫu (mật khẩu demo: ' + (process.env.DEMO_PASSWORD ? '***' : DEMO_PASSWORD) + '):\n' + logins.join('\n'));

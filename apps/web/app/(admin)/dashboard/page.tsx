@@ -25,7 +25,12 @@ export default function DashboardPage() {
       <div className="card stat"><span className="muted small">Đi trễ</span><b style={{ color: 'var(--warn)' }}>{d.late}</b></div>
       <div className="card stat"><span className="muted small">Chưa chấm / vắng</span><b style={{ color: 'var(--bad)' }}>{d.notYet.length}</b></div>
       <Link href="/approvals/" className="card stat" style={{ textDecoration: 'none', color: 'inherit' }}><span className="muted small">Chờ duyệt (ngoài vùng)</span><b style={{ color: 'var(--info)' }}>{d.pending}</b></Link>
+      <Link href="/leave/" id="dash-leave-pending" className="card stat" style={{ textDecoration: 'none', color: 'inherit' }}><span className="muted small">Đơn từ chờ duyệt</span><b style={{ color: 'var(--info)' }}>{(d.leavePending ?? 0) + (d.explainPending ?? 0)}</b><span className="small muted">{d.leavePending ?? 0} nghỉ phép · {d.explainPending ?? 0} giải trình</span></Link>
     </div>
+    <div className="card pad" id="dash-onleave" style={{ marginTop: 16 }}><div className="row between"><h3 style={{ margin: 0 }}>Hôm nay nghỉ phép</h3><span className="badge brand">{d.onLeave?.length ?? 0}</span></div>
+      {d.onLeave?.length ? <div className="row wrap" style={{ marginTop: 10, gap: 10 }}>{d.onLeave.map((e) => <div key={e.id} className="row" style={{ gap: 8, border: '1px solid var(--line)', borderRadius: 10, padding: '6px 10px' }}>
+        <Avatar e={e} size={26} /><div><b>{e.name}</b><div className="small muted">{e.leave.name}{e.leave.part !== 'full' ? (e.leave.part === 'am' ? ' · sáng' : ' · chiều') : ''}</div></div></div>)}</div>
+        : <div className="muted small" style={{ marginTop: 6 }}>Hôm nay không ai nghỉ phép.</div>}</div>
     <div className="grid-2" style={{ marginTop: 16 }}>
       <div className="card pad"><div className="row between"><h3 style={{ margin: 0 }}>Chưa chấm công hôm nay</h3><span className="badge bad">{d.notYet.length}</span></div>
         <div className="tbl-wrap" style={{ maxHeight: 460 }}><table className="table" style={{ marginTop: 8 }}><tbody>

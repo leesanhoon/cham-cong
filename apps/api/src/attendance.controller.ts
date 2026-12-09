@@ -4,12 +4,13 @@ import type { Response } from 'express';
 import ExcelJS from 'exceljs';
 import { promises as fs } from 'fs';
 import * as path from 'path';
-import { addDays, DAY_CODE_CELL, distanceM, localDate, localTime, minutesFromDate, monthDays, normBssid, punchSchema, reviewSchema, summarizeDay, toMin, fromMin, PunchLite } from '@cc/shared';
+import { addDays, applyDayExtras, dayCell, LEAVE_CELL_LABEL, distanceM, localDate, localTime, minutesFromDate, monthDays, normBssid, punchSchema, reviewSchema, summarizeDay, toMin, fromMin, PunchLite } from '@cc/shared';
 import { PrismaService, Tx } from './prisma.service';
 import { Allow, Me, parse, Principal, tid } from './common';
 import { audit } from './audit';
 import { deptScope, empWhere } from './scope';
 import { resolveWorkDay, shiftMap, ShiftRow } from './shifts.logic';
+import { dayExtras } from './leave.logic';
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
 const MAX_OFFLINE_H = 72;
@@ -20,8 +21,8 @@ const nowInfo = () => { const n = new Date(); return { now: n, today: localDate(
 
 export async function summarize(tx: Tx, emps: { id: string; defaultShiftId: string | null; daysOff: number[] }[], dates: string[]) {
   const { now, today } = nowInfo();
-  const [shifts, m, punches] = await Promise.all([
-    tx.shift.findMany(), shiftMap(tx, emps, dates),
+  const [shifts, m, extras, punches] = await Promise.all([
+    tx.shift.findMany(), shiftMap(tx, emps, dates), dayExtras(tx, emps.map((e) => e.id), dates[0], dates[dates.length - 1]),
     tx.punch.findMany({ where: { employeeId: { in: emps.map((e) => e.id) }, workDate: { gte: dates[0], lte: dates[dates.length - 1] } }, select: { employeeId: true, workDate: true, type: true, at: true, status: true } }),
   ]);
   const sById = new Map(shifts.map((s) => [s.id, s]));
@@ -29,7 +30,8 @@ export async function summarize(tx: Tx, emps: { id: string; defaultShiftId: stri
   const out = new Map<string, ReturnType<typeof summarizeDay> & { shiftId: string | null }>();
   for (const e of emps) for (const d of dates) {
     const k = e.id + '|' + d; const sid = m.get(k)!.shiftId; const s = sid ? sById.get(sid) ?? null : null;
-    out.set(k, { ...summarizeDay(s, (byKey.get(k) || []).map(toLite), d, today, minutesFromDate(d, now)), shiftId: sid });
+    // nghỉ phép / giải trình trễ-sớm đã duyệt áp lên kết quả (lần chấm gốc giữ nguyên)
+    out.set(k, { ...applyDayExtras(summarizeDay(s, (byKey.get(k) || []).map(toLite), d, today, minutesFromDate(d, now)), s, extras.get(k)), shiftId: sid });
   }
   return { out, sById };
 }
@@ -153,14 +155,18 @@ export class AttendanceController {
       const t = emps.map((e) => ({ e, s: out.get(e.id + '|' + today)! }));
       const count = (f: (s: any) => boolean) => t.filter((x) => f(x.s)).length;
       const ids = emps.map((e) => e.id);
-      const [pending, latest] = await Promise.all([
+      const [pending, latest, leavePending, explainPending] = await Promise.all([
         tx.punch.count({ where: { status: 'pending', employeeId: { in: ids } } }),
         tx.punch.findMany({ where: { workDate: today, employeeId: { in: ids } }, orderBy: { at: 'desc' }, take: 10 }),
+        tx.leaveRequest.count({ where: { status: 'pending', employeeId: { in: ids } } }),
+        tx.attendanceExplanation.count({ where: { status: 'pending', employeeId: { in: ids } } }),
       ]);
       return {
         today, employees: emps.length,
         scheduled: count((s) => s.shiftId != null), onTime: count((s) => s.shiftId != null && s.inMin != null && !s.late && s.code !== 'pending'), late: count((s) => s.late > 0),
-        notYet: t.filter((x) => x.s.code === 'absent' || (x.s.code === 'notyet' && x.s.shiftId != null && minutesFromDate(today, new Date()) >= toMin(sById.get(x.s.shiftId)!.start) + sById.get(x.s.shiftId)!.graceMin)).map((x) => ({ id: x.e.id, name: x.e.name, code: x.e.code, color: x.e.color, departmentId: x.e.departmentId, shift: x.s.shiftId ? sById.get(x.s.shiftId) : null })),
+        onLeave: t.filter((x) => x.s.leave).map((x) => ({ id: x.e.id, name: x.e.name, code: x.e.code, color: x.e.color, departmentId: x.e.departmentId, leave: x.s.leave })),
+        leavePending, explainPending,
+        notYet: t.filter((x) => !x.s.leave).filter((x) => x.s.code === 'absent' || (x.s.code === 'notyet' && x.s.shiftId != null && minutesFromDate(today, new Date()) >= toMin(sById.get(x.s.shiftId)!.start) + sById.get(x.s.shiftId)!.graceMin)).map((x) => ({ id: x.e.id, name: x.e.name, code: x.e.code, color: x.e.color, departmentId: x.e.departmentId, shift: x.s.shiftId ? sById.get(x.s.shiftId) : null })),
         pending,
         week: dates.map((d) => { let on = 0, tot = 0; for (const e of emps) { const s = out.get(e.id + '|' + d)!; if (!s.shiftId || s.code === 'future') continue; tot++; if (s.inMin != null) on++; } return { date: d, on, total: tot }; }),
         latest: latest.map((x) => ({ ...pubPunch(x), employee: emps.find((e) => e.id === x.employeeId) })),
@@ -255,20 +261,21 @@ export class AttendanceController {
     const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Bảng công', { views: [{ state: 'frozen', xSplit: 3, ySplit: 3 }] });
     ws.addRow([`BẢNG CHẤM CÔNG THÁNG ${month.slice(5)}/${month.slice(0, 4)} — ${tenant?.name ?? ''}`]).font = { bold: true, size: 14 };
     ws.addRow([]);
-    const head = ['Mã NV', 'Họ tên', 'Phòng ban', ...ts.dates.map((d) => d.slice(8)), 'Ngày công', 'Số lần trễ', 'Phút trễ', 'Phút về sớm', 'Vắng', 'Thiếu chấm', 'Chờ duyệt'];
+    const head = ['Mã NV', 'Họ tên', 'Phòng ban', ...ts.dates.map((d) => d.slice(8)), 'Ngày công', 'Nghỉ có lương', 'Nghỉ không lương', 'Công tác', 'Số lần trễ', 'Phút trễ', 'Phút về sớm', 'Vắng', 'Thiếu chấm', 'Chờ duyệt'];
     const hr = ws.addRow(head); hr.font = { bold: true }; hr.alignment = { horizontal: 'center' };
     const fill = (c: string) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } }) as ExcelJS.Fill;
     for (const e of ts.employees) {
-      const r = ws.addRow([e.code, e.name, dn.get(e.departmentId), ...e.days.map((d) => (d.code === 'ok' ? 'X' : DAY_CODE_CELL[d.code])), e.totals.work, e.totals.lateCount, e.totals.lateMin, e.totals.earlyMin, e.totals.absent, e.totals.missing, e.totals.pending]);
+      const r = ws.addRow([e.code, e.name, dn.get(e.departmentId), ...e.days.map((d) => (!d.leave && d.code === 'ok' ? 'X' : dayCell(d))), e.totals.work, e.totals.leavePaid, e.totals.leaveUnpaid, e.totals.congTac, e.totals.lateCount, e.totals.lateMin, e.totals.earlyMin, e.totals.absent, e.totals.missing, e.totals.pending]);
       e.days.forEach((d, i) => { const c = r.getCell(4 + i); c.alignment = { horizontal: 'center' };
-        if (d.code === 'late') c.fill = fill('FFFFF1D6'); else if (d.code === 'absent') c.fill = fill('FFFDE2E2'); else if (d.code === 'pending') c.fill = fill('FFE0EBFF'); else if (d.code === 'noout' || d.code === 'noin') c.fill = fill('FFFFF7E6'); });
+        if (d.leave) c.fill = fill(d.leave.paid || d.leave.countsAsWork ? 'FFDDF4EC' : 'FFF2F4F7'); else if (d.code === 'late') c.fill = fill('FFFFF1D6'); else if (d.code === 'absent') c.fill = fill('FFFDE2E2'); else if (d.code === 'pending') c.fill = fill('FFE0EBFF'); else if (d.code === 'noout' || d.code === 'noin') c.fill = fill('FFFFF7E6'); });
     }
     ws.getColumn(1).width = 10; ws.getColumn(2).width = 26; ws.getColumn(3).width = 22; ts.dates.forEach((_, i) => (ws.getColumn(4 + i).width = 4));
     ws.addRow([]); ws.addRow(['Ký hiệu: X đủ công · T trễ/về sớm · ½ thiếu 1 lần chấm · V vắng · ? chờ duyệt · + ngoài lịch']);
+    ws.addRow(['Nghỉ: ' + Object.entries(LEAVE_CELL_LABEL).map(([k, v]) => `${k} ${v.toLowerCase()}`).join(' · ') + ' · ½P… nghỉ nửa ngày']);
     const det = wb.addWorksheet('Chi tiết chấm');
     det.addRow(['Mã NV', 'Họ tên', 'Ngày công', 'Loại', 'Giờ', 'Ca', 'Chi nhánh', 'Khoảng cách (m)', 'Wifi', 'Cách xác nhận', 'Trạng thái', 'Ghi chú', 'Gửi chậm']).font = { bold: true };
     const em = new Map(ts.employees.map((e) => [e.id, e])); const sm = new Map(ts.shifts.map((s) => [s.id, s.code]));
-    for (const x of raw) { const e = em.get(x.employeeId)!; det.addRow([e.code, e.name, x.workDate.split('-').reverse().join('/'), x.type === 'in' ? 'Vào' : 'Ra', localTime(x.at), x.shiftId ? sm.get(x.shiftId) : '', bn.get(x.branchId), x.distanceM, x.wifiSsid || '', { gps: 'GPS', wifi: 'Wifi công ty', none: 'Ngoài vùng' }[x.method], { ok: 'Hợp lệ', pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối' }[x.status], x.note, x.offline ? 'Có' : '']); }
+    for (const x of raw) { const e = em.get(x.employeeId)!; det.addRow([e.code, e.name, x.workDate.split('-').reverse().join('/'), x.type === 'in' ? 'Vào' : 'Ra', localTime(x.at), x.shiftId ? sm.get(x.shiftId) : '', bn.get(x.branchId), x.distanceM, x.wifiSsid || '', { gps: 'GPS', wifi: 'Wifi công ty', none: 'Ngoài vùng' }[x.method], { ok: 'Hợp lệ', pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối' }[x.status], (x.source === 'giai_trinh' ? '[Giải trình] ' : '') + x.note, x.offline ? 'Có' : '']); }
     det.columns.forEach((c) => (c.width = 15));
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="bang-cong-${tenant?.code ?? ''}-${month}.xlsx"`);
@@ -282,11 +289,11 @@ export class AttendanceController {
 }
 
 function totals(days: ReturnType<typeof summarizeDay>[]) {
-  const t = { work: 0, lateCount: 0, lateMin: 0, earlyMin: 0, absent: 0, missing: 0, pending: 0 };
-  for (const d of days) { t.work += d.work; if (d.late) { t.lateCount++; t.lateMin += d.late; } t.earlyMin += d.early; if (d.code === 'absent') t.absent++; if (d.code === 'noout' || d.code === 'noin') t.missing++; if (d.code === 'pending') t.pending++; }
+  const t = { work: 0, lateCount: 0, lateMin: 0, earlyMin: 0, absent: 0, missing: 0, pending: 0, leavePaid: 0, leaveUnpaid: 0, congTac: 0 };
+  for (const d of days) { t.work += d.work; t.leavePaid += d.leavePaid || 0; t.leaveUnpaid += d.leaveUnpaid || 0; if (d.leave?.countsAsWork) t.congTac += d.leave.part === 'full' ? 1 : 0.5; if (d.late) { t.lateCount++; t.lateMin += d.late; } t.earlyMin += d.early; if (d.code === 'absent') t.absent++; if (d.code === 'noout' || d.code === 'noin') t.missing++; if (d.code === 'pending') t.pending++; }
   return t;
 }
 export function pubPunch(x: any) {
   return { id: x.id, employeeId: x.employeeId, workDate: x.workDate, type: x.type, at: x.at, time: localTime(x.at), shiftId: x.shiftId, branchId: x.branchId, distanceM: x.distanceM, accuracy: x.accuracy,
-    lat: x.lat, lng: x.lng, wifiSsid: x.wifiSsid, method: x.method, status: x.status, note: x.note, offline: x.offline, hasPhoto: !!x.photoPath, reviewReason: x.reviewReason, reviewedAt: x.reviewedAt };
+    lat: x.lat, lng: x.lng, wifiSsid: x.wifiSsid, method: x.method, status: x.status, note: x.note, offline: x.offline, hasPhoto: !!x.photoPath, source: x.source ?? 'app', reviewReason: x.reviewReason, reviewedAt: x.reviewedAt };
 }

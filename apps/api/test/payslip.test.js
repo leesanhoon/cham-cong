@@ -1,3 +1,4 @@
+require('./_guard');
 // Phiếu lương: (1) đọc số tiền thành chữ, (2) nhân viên chỉ xem được phiếu của chính mình, tháng đã chốt.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
