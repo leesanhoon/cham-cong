@@ -98,7 +98,7 @@ Mật khẩu chung `demo1234` (đổi bằng biến `DEMO_PASSWORD` khi seed):
 
 | Vai trò | Mã công ty | Đăng nhập |
 |---|---|---|
-| Admin công ty An Phát (46 người, có ca đêm kho) | `ANPHAT` | `0906502960` |
+| Admin công ty An Phát (46 người, có ca đêm kho) | `ANPHAT` | `0966622483` |
 | Quản lý An Phát | `ANPHAT` | `0358082262` |
 | Admin chuỗi cà phê Mộc Lan (3 chi nhánh) | `MOCLAN` | `0777893660` |
 | Admin xưởng in Hoà Bình | `HOABINH` | `0386853694` |

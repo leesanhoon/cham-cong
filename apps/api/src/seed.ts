@@ -91,7 +91,10 @@ async function main() {
       const code = sp.code.slice(0, 2) + String(i + 1).padStart(4, '0');
       const ascii = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().split(' ');
       const y = 1975 + Math.floor(r() * 28), jy = 2016 + Math.floor(r() * 10);
-      const e = await db.employee.create({ data: { tenantId: t.id, code, name, gender: g, phone: PREFIX[Math.floor(r() * PREFIX.length)] + String(Math.floor(r() * 1e7)).padStart(7, '0'),
+      const rndPhone = PREFIX[Math.floor(r() * PREFIX.length)] + String(Math.floor(r() * 1e7)).padStart(7, '0');
+      // SĐT đăng nhập demo của admin An Phát do Hoon chọn (giữ nguyên số lần gọi r() để dữ liệu còn lại không đổi)
+      const phone = sp.code === 'ANPHAT' && i === 0 ? '0966622483' : rndPhone;
+      const e = await db.employee.create({ data: { tenantId: t.id, code, name, gender: g, phone,
         email: ascii[ascii.length - 1] + '.' + ascii[0] + code.slice(-3) + '@' + sp.code.toLowerCase() + '.vn', dob: `${y}-${String(1 + Math.floor(r() * 12)).padStart(2, '0')}-${String(1 + Math.floor(r() * 28)).padStart(2, '0')}`,
         departmentId: D[a.dept].id, branchId: B[a.branch].id, title, joinedAt: `${jy}-${String(1 + Math.floor(r() * 12)).padStart(2, '0')}-${String(1 + Math.floor(r() * 28)).padStart(2, '0')}`,
         status: i > 5 && r() < 0.04 ? 'off' : 'active', role, color: COLORS[Math.floor(r() * COLORS.length)], defaultShiftId: S[a.shift].id, daysOff: a.daysOff,
