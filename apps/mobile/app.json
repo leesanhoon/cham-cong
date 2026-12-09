@@ -37,7 +37,10 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_WIFI_STATE",
         "ACCESS_NETWORK_STATE",
-        "CAMERA"
+        "CAMERA",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA"
       ]
     },
     "web": {
@@ -71,7 +74,12 @@
     ],
     "extra": {
       "apiUrl": "",
-      "nativeApiUrl": "https://chamcong-app.tanninh.id.vn/api"
-    }
+      "nativeApiUrl": "https://chamcong-app.tanninh.id.vn/api",
+      "router": {},
+      "eas": {
+        "projectId": "066595ae-efe8-4083-ac75-79aa713ccb78"
+      }
+    },
+    "owner": "ninh-nguyen-code"
   }
 }
