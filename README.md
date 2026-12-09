@@ -119,6 +119,10 @@ prototype/    bản mẫu HTML/JS tĩnh đã được duyệt giao diện
 docs/         yêu cầu + danh sách API
 ```
 
+## Sao lưu
+
+Tự động mỗi đêm 01:30: CSDL + ảnh/giấy tờ, mã hoá AES-256, giữ 14 bản trên máy + 7 bản trên Google Drive; Chủ nhật tự khôi phục thử. Chi tiết + cách khôi phục: [docs/sao-luu.md](docs/sao-luu.md).
+
 ## Ghi chú kỹ thuật
 
 - Giờ chấm lấy theo **giờ máy chủ**, không tin giờ trên điện thoại. Chỉ lần chấm gửi chậm do mất mạng mới dùng giờ bấm trên máy, giới hạn 72 giờ.
