@@ -21,6 +21,8 @@ export interface PayrollSettingsData {
     /** 'premium': chỉ phần trả cao hơn lương giờ bình thường được miễn thuế (TT 111/2013); 'full': miễn toàn bộ (khoản 8 Điều 4 Luật 109/2025/QH15) */
     taxExempt: 'premium' | 'full' };
   latePenalty: { mode: LateMode; amount: number };
+  /** Cho nhân viên xem phiếu lương (tháng đã chốt) trên app */
+  staffPayslips: boolean;
 }
 
 export const DEFAULT_PAYROLL_SETTINGS: PayrollSettingsData = {
@@ -33,6 +35,7 @@ export const DEFAULT_PAYROLL_SETTINGS: PayrollSettingsData = {
   hoursPerDay: 8, weekendDays: [0],
   ot: { thresholdMin: 30, weekday: 1.5, weekend: 2, holiday: 3, countBeforeShift: false, taxExempt: 'premium' },
   latePenalty: { mode: 'none', amount: 0 },
+  staffPayslips: true,
 };
 
 /** Gộp cài đặt lưu trong DB với mặc định (thiếu trường nào lấy mặc định) */
@@ -228,6 +231,24 @@ export const shiftHours = (shift: { start: string; end: string; breakMin: number
   const [sh, sm] = shift.start.split(':').map(Number); const [eh, em] = shift.end.split(':').map(Number);
   let en = eh * 60 + em; const st = sh * 60 + sm; if (shift.overnight || en <= st) en += 1440; return Math.max(0, en - st - shift.breakMin) / 60;
 };
+
+/** Nhóm các dòng tính lương thành các mục của phiếu lương (app nhân viên + bản in):
+    Ngày công → Thu nhập (tổng gross) → Bảo hiểm → Thuế TNCN → Khấu trừ → THỰC NHẬN */
+export interface PayslipSection { key: 'cong' | 'thu_nhap' | 'bao_hiem' | 'thue' | 'khau_tru' | 'thuc_nhan'; title: string; unit: 'cong' | 'money'; lines: PayLine[]; total: { label: string; amount: number } | null }
+export function payslipSections(lines: PayLine[]): PayslipSection[] {
+  const g = (k: PayLine['group']) => lines.filter((l) => l.group === k);
+  const tong = g('tong'); const gross = tong.find((l) => !/^Thực nhận/i.test(l.label)) ?? null; const net = tong.find((l) => /^Thực nhận/i.test(l.label)) ?? tong[tong.length - 1] ?? null;
+  const bh = g('bao_hiem'); const thue = g('thue'); const kt = g('khau_tru');
+  const tax = thue.find((l) => l.label === 'Thuế TNCN');
+  return [
+    { key: 'cong', title: 'Ngày công', unit: 'cong', lines: g('cong'), total: null },
+    { key: 'thu_nhap', title: 'Thu nhập', unit: 'money', lines: g('thu_nhap'), total: gross ? { label: 'Tổng thu nhập', amount: gross.amount } : null },
+    { key: 'bao_hiem', title: 'Bảo hiểm (người lao động đóng)', unit: 'money', lines: bh, total: { label: 'Tổng bảo hiểm', amount: bh.filter((l) => l.amount < 0).reduce((t, l) => t + l.amount, 0) } },
+    { key: 'thue', title: 'Thuế TNCN', unit: 'money', lines: thue.filter((l) => l !== tax), total: { label: 'Thuế TNCN phải nộp', amount: tax?.amount ?? 0 } },
+    { key: 'khau_tru', title: 'Khấu trừ', unit: 'money', lines: kt, total: { label: 'Tổng khấu trừ', amount: kt.reduce((t, l) => t + l.amount, 0) } },
+    { key: 'thuc_nhan', title: 'THỰC NHẬN', unit: 'money', lines: [], total: { label: 'Thực nhận', amount: net?.amount ?? 0 } },
+  ];
+}
 
 export const PAY_TYPE_LABEL = { thang: 'Lương tháng', gio: 'Lương giờ' } as const;
 export const RUN_STATUS_LABEL = { nhap: 'Nháp', chot: 'Đã chốt', da_tra: 'Đã trả' } as const;

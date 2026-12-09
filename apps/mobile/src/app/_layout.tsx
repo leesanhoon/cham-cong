@@ -18,6 +18,7 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="punch" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="password" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="payslip/[month]" options={{ animation: 'slide_from_right' }} />
       </Stack.Protected>
       <Stack.Protected guard={!authed}>
         <Stack.Screen name="login" />

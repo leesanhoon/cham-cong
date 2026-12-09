@@ -97,7 +97,7 @@ function RunView({ id, onBack }: { id: string; onBack: () => void }) {
     <div className="row wrap" style={{ marginBottom: 10 }}>
       <input className="input" style={{ maxWidth: 280 }} placeholder="Tìm tên, mã, phòng ban…" value={q} onChange={(e) => setQ(e.target.value)} />
       <span className="small muted">{draft ? 'Bấm vào một dòng để xem cách tính và thêm thưởng/khấu trừ.' : 'Đã chốt — chỉ xem. Bấm vào dòng để xem cách tính.'}</span>
-      <div className="grow" />{EXPORTS.map(([k, l]) => <button key={k} className="btn sm" data-export={k} onClick={() => exp(k, l)}>⬇ {l}</button>)}
+      <div className="grow" /><a id="pr-print-all" className="btn sm" href={`/payroll/print/?run=${id}`} target="_blank" rel="noopener">🖨 In phiếu lương</a>{EXPORTS.map(([k, l]) => <button key={k} className="btn sm" data-export={k} onClick={() => exp(k, l)}>⬇ {l}</button>)}
     </div>
     <div className="card tbl-wrap" style={{ maxHeight: 'calc(100vh - 330px)' }}><table className="pay-tbl"><thead><tr><th className="stk">Nhân viên</th>{COLS.map(([k, l]) => <th key={k}>{l}</th>)}</tr></thead>
       <tbody>{items.map((i) => <tr key={i.id} style={{ cursor: 'pointer' }} onClick={() => setOpen(i.employeeId)} data-emp={i.employee.code}>
@@ -129,7 +129,7 @@ function Breakdown({ item, run, onClose, onChanged }: { item: Item; run: Detail;
   }
   const groups: string[] = []; for (const l of item.lines) if (!groups.includes(l.group)) groups.push(l.group);
   const v = (l: Line) => (l.group === 'cong' ? num2(l.amount) : vnd(l.amount));
-  return <Drawer open wide title={<>{item.employee.name} <span className="muted small">{item.employee.code} · {monthLabel(run.month)}</span></>} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
+  return <Drawer open wide title={<>{item.employee.name} <span className="muted small">{item.employee.code} · {monthLabel(run.month)}</span></>} onClose={onClose} footer={<><a id="pr-print-one" className="btn" href={`/payroll/print/?run=${run.id}&emp=${item.employeeId}`} target="_blank" rel="noopener">🖨 In phiếu</a><button className="btn" onClick={onClose}>Đóng</button></>}>
     <div className="small muted">{item.employee.title} · {item.employee.department} · {item.employee.branch} (vùng {item.employee.region}) · {item.payType === 'gio' ? 'Lương giờ' : 'Lương tháng'} · Bảo hiểm: {item.insurance.on ? 'có' : 'không'} ({item.insurance.why})</div>
     <div className="small muted" style={{ marginTop: 4 }}>Đi trễ {item.attendance.lateCount} lần / {item.attendance.lateMinutes} phút · về sớm {item.attendance.earlyMinutes} phút{item.payType === 'gio' ? ` · ${num2(item.attendance.workedHours)} giờ làm` : ''}</div>
     <div id="breakdown">{groups.map((g) => <div key={g}>

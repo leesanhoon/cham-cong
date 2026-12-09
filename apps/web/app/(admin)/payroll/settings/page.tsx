@@ -96,6 +96,10 @@ export default function PayrollSettingsPage() {
             <div className="field"><label>Số tiền (đ / {s.latePenalty.mode === 'per_time' ? 'lần' : 'phút'})</label><MoneyInput value={s.latePenalty.amount} disabled={s.latePenalty.mode === 'none'} onChange={(v) => set({ latePenalty: { ...s.latePenalty, amount: v ?? 0 } })} /></div></div>
           <div className="small muted">Số phút/lần trễ lấy từ bảng công. Ngày chấm công trễ vẫn tính đủ công; phạt trừ vào thực nhận (không giảm thu nhập chịu thuế).</div>
         </div>
+        <div className="card pad stack"><h3 style={{ margin: 0 }}>Phiếu lương trên app</h3>
+          <label className="row small"><input id="set-staff-payslips" type="checkbox" checked={s.staffPayslips !== false} onChange={(e) => set({ staffPayslips: e.target.checked })} /> Cho nhân viên xem phiếu lương trên app</label>
+          <div className="small muted">Nhân viên chỉ xem được phiếu của chính mình, và chỉ các tháng đã <b>chốt</b> hoặc <b>đã trả</b> (bảng nháp không bao giờ hiện). Áp dụng theo cài đặt đang hiệu lực tháng hiện tại.</div>
+        </div>
       </div>
     </div>}
     {tab === 'allow' && <div className="card pad">

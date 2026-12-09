@@ -1,6 +1,6 @@
 /* Tính lương: hồ sơ lương, phụ cấp, cài đặt, ngày lễ, bảng lương tháng (nháp → chốt → đã trả), xuất Excel.
    Toàn bộ là dữ liệu lương → CHỈ admin công ty. Duyệt tăng ca (không phải dữ liệu lương) ở overtime.controller.ts. */
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, NotImplementedException, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import ExcelJS from 'exceljs';
@@ -412,7 +412,49 @@ export class PayrollController {
     await wb.xlsx.write(res); res.end();
   }
 
-  /** Phiếu lương của chính nhân viên — Phần 3, chưa bật */
+  // ================= PHIẾU LƯƠNG CỦA CHÍNH NHÂN VIÊN =================
+  // Chỉ bảng lương đã chốt / đã trả; mã nhân viên lấy từ token (không nhận tham số) → không xem được của người khác.
+  private async payslipGate(tx: Tx) {
+    const { data } = await settingsFor(tx, localDate(new Date()).slice(0, 7));
+    if (data.staffPayslips === false) throw new ForbiddenException({ message: 'Công ty chưa bật cho nhân viên xem phiếu lương trên app', code: 'PAYSLIPS_OFF' });
+  }
+
   @Get('me/payslips') @Allow('staff')
-  myPayslips() { throw new NotImplementedException('Phiếu lương cho nhân viên sẽ có ở phiên bản sau'); }
+  myPayslips(@Me() p: Principal) {
+    if (p.kind !== 'emp') throw new NotFoundException();
+    return this.db.tenant(tid(p), async (tx) => {
+      await this.payslipGate(tx);
+      const runs = await tx.payrollRun.findMany({ where: { status: { in: ['chot', 'da_tra'] } }, select: { id: true, month: true, status: true, paidAt: true, lockedAt: true }, orderBy: { month: 'desc' } });
+      const items = runs.length ? await tx.payrollItem.findMany({ where: { employeeId: p.sub, runId: { in: runs.map((r) => r.id) } }, select: { runId: true, thucNhan: true, gross: true } }) : [];
+      return runs.flatMap((r) => { const i = items.find((x) => x.runId === r.id); return i ? [{ runId: r.id, month: r.month, status: r.status, thucNhan: i.thucNhan, gross: i.gross, paidAt: r.paidAt, lockedAt: r.lockedAt }] : []; });
+    });
+  }
+
+  @Get('me/payslips/:month') @Allow('staff')
+  myPayslip(@Me() p: Principal, @Param('month') month: string) {
+    if (p.kind !== 'emp' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new NotFoundException('Không có phiếu lương tháng này');
+    return this.db.tenant(tid(p), async (tx) => {
+      await this.payslipGate(tx);
+      const r = await tx.payrollRun.findFirst({ where: { month, status: { in: ['chot', 'da_tra'] } } });
+      const it = r && await tx.payrollItem.findUnique({ where: { runId_employeeId: { runId: r.id, employeeId: p.sub } } });
+      if (!r || !it) throw new NotFoundException('Không có phiếu lương tháng này');
+      const [adjs, tenant] = await Promise.all([tx.payrollAdjustment.findMany({ where: { runId: r.id, employeeId: p.sub }, orderBy: { createdAt: 'asc' } }), this.db.sys.tenant.findUnique({ where: { id: p.tid! }, select: { name: true, code: true } })]);
+      return { ...payslipOf(it, r, adjs), company: tenant?.name ?? '' };
+    });
+  }
+}
+
+/** Phiếu lương 1 nhân viên từ dòng bảng lương (dùng cho app nhân viên). Số tài khoản chỉ hiện 4 số cuối. */
+export function payslipOf(it: any, r: { id: string; month: string; status: string; lockedAt: Date | null; paidAt: Date | null }, adjs: any[]) {
+  const s = (it.snapshot || {}) as any; const e = s.employee || {};
+  const acc = e.bankAccount ? String(e.bankAccount).replace(/\s/g, '') : null;
+  return {
+    runId: r.id, month: r.month, status: r.status, lockedAt: r.lockedAt, paidAt: r.paidAt,
+    employee: { code: e.code, name: e.name, title: e.title ?? '', department: e.department ?? '', branch: e.branch ?? '', bankName: e.bankName ?? null, bankAccount: acc ? '•••• ' + acc.slice(-4) : null },
+    payType: s.profile?.payType ?? 'thang', insurance: s.insurance ?? null, attendance: s.attendance ?? null, dependents: (s.dependents || []).length,
+    congChuan: it.congChuan, congThucTe: it.congThucTe, luongTheoCong: it.luongTheoCong, phuCap: it.phuCap, tangCa: it.tangCa, thuong: it.thuong, khauTruKhac: it.khauTruKhac, gross: it.gross,
+    bhxh: it.bhxh, bhyt: it.bhyt, bhtn: it.bhtn, bhNld: it.bhNld, bhCty: it.bhCty, thuNhapChiuThue: it.thuNhapChiuThue, giamTruBanThan: it.giamTruBanThan, giamTruNpt: it.giamTruNpt, soNpt: it.soNpt,
+    thuNhapTinhThue: it.thuNhapTinhThue, thueTncn: it.thueTncn, tamUng: it.tamUng, thucNhan: it.thucNhan,
+    lines: s.result?.lines ?? [], adjustments: adjs.map((a) => ({ type: a.type, amount: a.amount, taxable: a.taxable, note: a.note })),
+  };
 }

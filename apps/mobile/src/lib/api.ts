@@ -23,6 +23,15 @@ export interface PunchData {
   type: 'in' | 'out'; lat: number | null; lng: number | null; accuracy: number | null; mocked: boolean;
   wifiSsid: string | null; wifiBssid: string | null; note?: string; offline?: boolean; clientAt?: string;
 }
+export interface PayLine { group: 'cong' | 'thu_nhap' | 'bao_hiem' | 'thue' | 'khau_tru' | 'tong'; label: string; detail?: string; amount: number }
+export interface PayslipRow { runId: string; month: string; status: 'chot' | 'da_tra'; thucNhan: number; gross: number; paidAt: string | null; lockedAt: string | null }
+export interface Payslip {
+  runId: string; month: string; status: 'chot' | 'da_tra'; lockedAt: string | null; paidAt: string | null; company: string;
+  employee: { code: string; name: string; title: string; department: string; branch: string; bankName: string | null; bankAccount: string | null };
+  payType: 'thang' | 'gio'; insurance: { on: boolean; why: string } | null; attendance: { congChuan: number; congThucTe: number; workedHours: number; lateCount: number; lateMinutes: number; earlyMinutes: number } | null; dependents: number;
+  congChuan: number; congThucTe: number; gross: number; bhNld: number; thueTncn: number; khauTruKhac: number; tamUng: number; thucNhan: number;
+  lines: PayLine[]; adjustments: { type: string; amount: number; taxable: boolean; note: string }[];
+}
 export interface PunchResult { punch: Punch; message: string; inZone: boolean; distance: number | null; wifiMatched: boolean }
 
 /** Lỗi trả về từ API (có status) */
@@ -77,6 +86,8 @@ export const api = {
   today: () => request<Today>('GET', '/me/today'),
   schedule: (from: string, days = 14) => request<{ date: string; shift: Shift | null }[]>('GET', `/me/schedule?from=${from}&days=${days}`),
   month: (month: string) => request<MonthData>('GET', `/me/month?month=${month}`),
+  payslips: () => request<PayslipRow[]>('GET', '/me/payslips'),
+  payslip: (month: string) => request<Payslip>('GET', `/me/payslips/${month}`),
   async punch(data: PunchData, photoUri: string): Promise<PunchResult> {
     const fd = new FormData();
     fd.append('data', JSON.stringify(data));

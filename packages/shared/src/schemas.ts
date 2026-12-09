@@ -127,6 +127,7 @@ export const payrollSettingsSchema = z.object({
     hoursPerDay: z.number().min(1).max(24), weekendDays: z.array(z.number().int().min(0).max(6)).max(7),
     ot: z.object({ thresholdMin: z.number().int().min(0).max(600), weekday: z.number().min(1).max(10), weekend: z.number().min(1).max(10), holiday: z.number().min(1).max(10), countBeforeShift: z.boolean(), taxExempt: z.enum(['premium', 'full']) }),
     latePenalty: z.object({ mode: z.enum(['none', 'per_minute', 'per_time']), amount: money }),
+    staffPayslips: z.boolean(),
   }).partial(),
 });
 export const payrollRunSchema = z.object({ month: ymOnly });

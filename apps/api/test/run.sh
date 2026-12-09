@@ -13,4 +13,4 @@ SEED_NO_PHOTOS=1 node dist/seed.js >/dev/null
 node dist/main.js >/dev/null 2>&1 & API_PID=$!
 trap 'kill $API_PID 2>/dev/null' EXIT
 for i in $(seq 1 40); do curl -sf "$API_URL/health" >/dev/null && break; sleep 0.3; done
-node --test test/*.test.js
+node --test --test-concurrency=1 test/*.test.js   # tuần tự: các file cùng sửa cài đặt/bảng lương tháng hiện tại

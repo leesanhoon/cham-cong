@@ -70,6 +70,14 @@ Tính nhanh: `thuế = TNTT × thuế suất − hằng số` với hằng số 
 
 Các ví dụ khác (gross 30 tr + 1 người phụ thuộc, trần 50,6 tr, trần BHTN vùng, lương giờ…) nằm trong `apps/api/test/payroll.test.js`.
 
+## 6. Phiếu lương
+
+- **Nhân viên (app, tab “Lương”)**: danh sách các tháng có phiếu (mới nhất trước), thực nhận + trạng thái *Đã chốt* / *Đã trả*. Bấm vào để xem chi tiết theo mục: Ngày công · Thu nhập · Bảo hiểm · Thuế TNCN · Khấu trừ · **THỰC NHẬN**, mỗi dòng có diễn giải cách tính. Số tiền mặc định **ẩn** (nút con mắt, app nhớ lựa chọn).
+- Chỉ hiện tháng đã **chốt** hoặc **đã trả** — bảng nháp không bao giờ hiện. Mỗi người chỉ xem được phiếu của chính mình (kể cả admin/quản lý). Số tài khoản chỉ hiện 4 số cuối; không hiện CCCD, MST, lương cơ bản.
+- Tắt/bật: **Cài đặt lương → Phiếu lương trên app** (mặc định bật).
+- **In (web admin)**: trong bảng lương bấm **🖨 In phiếu lương** (tất cả, mỗi người 1 trang A5) hoặc trong chi tiết 1 người bấm **🖨 In phiếu**. Trang in mở ở tab mới và tự bật hộp thoại in — chọn máy in hoặc *Lưu dưới dạng PDF*. Phiếu có tên công ty, “PHIẾU LƯƠNG THÁNG MM/YYYY”, thông tin nhân viên, các mục như trên, thực nhận **bằng chữ** và ô ký *Người lập phiếu* / *Người nhận*. Bảng nháp vẫn in được nhưng có dấu “BẢN NHÁP”.
+- Đọc số bằng chữ (`moneyToWordsVi` trong `packages/shared`): hàng chục 0 đọc “lẻ” (1.005.000 → một triệu không trăm **lẻ** năm nghìn), “mốt” sau hàng chục ≥ 2 (21 → hai mươi **mốt**), “lăm” sau hàng chục ≥ 1 (35 → ba mươi **lăm**). Ví dụ 35.064.456 → *Ba mươi lăm triệu không trăm sáu mươi bốn nghìn bốn trăm năm mươi sáu đồng*.
+
 ## Nguồn
 
 - Biểu thuế TNCN 5 bậc áp dụng từ kỳ tính thuế 2026: Luật Thuế TNCN (sửa đổi) 2025 — thuvienphapluat.vn

@@ -25,6 +25,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Chấm công', tabBarIcon: icon('finger-print', 'finger-print-outline') }} />
       <Tabs.Screen name="schedule" options={{ title: 'Lịch ca', tabBarIcon: icon('calendar', 'calendar-outline') }} />
       <Tabs.Screen name="month" options={{ title: 'Công tháng', tabBarIcon: icon('stats-chart', 'stats-chart-outline') }} />
+      <Tabs.Screen name="salary" options={{ title: 'Lương', tabBarIcon: icon('wallet', 'wallet-outline') }} />
       <Tabs.Screen name="account" options={{ title: 'Tài khoản', tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
     </Tabs>
   );

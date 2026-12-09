@@ -59,6 +59,8 @@ dependent = `{id,employeeId,name,relation,dob,taxCode,idNumber,fromMonth,toMonth
 - POST /payroll/runs/:id/adjustments `{employeeId, type: thuong|khau_tru|truy_linh|tam_ung, amount, taxable, note}` ; PATCH/DELETE /payroll/adjustments/:id (chỉ khi nháp)
 - POST /payroll/runs/:id/lock (nháp → chốt, khoá mọi sửa: 409) ; POST /payroll/runs/:id/unlock `{reason}` (bắt buộc lý do, ghi nhật ký) ; POST /payroll/runs/:id/mark-paid ; DELETE /payroll/runs/:id (chỉ nháp)
 - GET /payroll/runs/:id/export/:kind — kind ∈ `tong-hop` (bảng lương), `bao-hiem` (NLĐ + công ty), `thue` (bảng kê TNCN), `chuyen-khoan` (file ngân hàng)
+- In phiếu lương: trang web `/payroll/print/?run=<id>[&emp=<employeeId>][&noprint=1]` (dùng GET /payroll/runs/:id; mỗi người 1 trang A5, tự mở hộp thoại in → in giấy hoặc Lưu PDF)
+- Cài đặt `staffPayslips` (mặc định `true`): cho nhân viên xem phiếu lương trên app
 - item = `{employee, payType, congChuan, congThucTe, luongTheoCong, phuCap, tangCa, thuong, khauTruKhac, gross, bhxh, bhyt, bhtn, bhNld, bhCty, thuNhapChiuThue, giamTruBanThan, soNpt, giamTruNpt, thuNhapTinhThue, thueTncn, tamUng, thucNhan, insurance:{on,why}, attendance, lines:[{group,label,amount,detail}]}` — `lines` là từng dòng diễn giải để HR giải thích cho nhân viên
 - Mọi thao tác ghi nhật ký (`payroll.*`, `salary.*`, `allowance.*`, `holiday.*`)
 
@@ -87,3 +89,5 @@ DaySummary = `{code, work(0|0.5|1), late(phút), early(phút), inMin, outMin (ph
   → 201 `{punch, message, inZone, distance, wifiMatched}`; 400 code `NEED_REASON` khi ngoài vùng mà chưa có note; 403 khi mocked=true
 - GET /me/schedule?from=&days=14 → `[{date, shift|null}]`
 - GET /me/month?month= → `{days[], totals, punches[]}`
+- GET /me/payslips → `[{runId, month, status: chot|da_tra, thucNhan, gross, paidAt, lockedAt}]` mới nhất trước — **chỉ bảng lương đã chốt / đã trả** (nháp không bao giờ hiện), chỉ của chính người đăng nhập (mã NV lấy từ token; admin/quản lý cũng chỉ thấy phiếu của mình)
+- GET /me/payslips/:month (`YYYY-MM`) → `{runId, month, status, company, employee{code,name,title,department,branch,bankName,bankAccount:'•••• 1234'}, payType, insurance, attendance, dependents, congChuan, congThucTe, gross, bhNld, thueTncn, khauTruKhac, tamUng, thucNhan, lines[{group,label,detail,amount}], adjustments[{type,amount,taxable,note}]}` — tháng nháp / không có dòng / công ty khác → 404. Không trả CCCD, MST, số BHXH, lương cơ bản. Công ty tắt cài đặt `staffPayslips` → 403 `{code:'PAYSLIPS_OFF'}`. Không ghi nhật ký (chỉ đọc)

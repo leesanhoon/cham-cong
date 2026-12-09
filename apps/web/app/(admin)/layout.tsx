@@ -29,6 +29,7 @@ function Shell({ children }: { children: ReactNode }) {
   const items = NAV.filter((n) => !n.adminOnly || a.isAdmin);
   const cur = NAV.find((n) => n.href === norm);
   const blocked = cur?.adminOnly && !a.isAdmin;
+  if (norm.startsWith('/payroll/print/')) return <>{children}</>;   // bản in phiếu lương: không có khung menu
   return (
     <div className="app">
       <aside className="side">
