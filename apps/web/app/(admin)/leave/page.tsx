@@ -13,7 +13,7 @@ const todayStr = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 
 export default function LeavePage() {
   const [tab, setTab] = useState<Tab>('pending');
   return <>
-    <div className="iso" style={{ marginBottom: 14 }}>Nghỉ phép theo Bộ luật Lao động 2019 (Điều 113–115): phép năm 12 ngày, +1 ngày mỗi đủ 5 năm; việc riêng có lương (kết hôn 3, con kết hôn 1, tang 3 ngày). Chỉ tính ngày có ca, bỏ ngày nghỉ và ngày lễ.
+    <div className="iso" style={{ marginBottom: 14, maxWidth: "62ch" }}>Nghỉ phép theo Bộ luật Lao động 2019 (Điều 113–115): phép năm 12 ngày, +1 ngày mỗi đủ 5 năm; việc riêng có lương (kết hôn 3, con kết hôn 1, tang 3 ngày). Chỉ tính ngày có ca, bỏ ngày nghỉ và ngày lễ.
       Quản lý duyệt được nhân viên phòng mình (không tự duyệt cho mình). Đơn chạm tháng đã chốt lương không duyệt/huỷ được.</div>
     <div className="tabs" id="lv-tabs">
       {([['pending', 'Chờ duyệt'], ['done', 'Đã xử lý'], ['calendar', 'Lịch nghỉ'], ['balances', 'Số ngày phép']] as [Tab, string][]).map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
