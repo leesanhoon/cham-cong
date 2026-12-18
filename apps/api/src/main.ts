@@ -1,3 +1,4 @@
+import './instrument';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -6,6 +7,7 @@ import * as path from 'path';
 import { existsSync } from 'fs';
 import { AppModule } from './app.module';
 import { mountDownloads } from './downloads';
+import { SentryFilter } from './sentry.filter';
 
 const WEB_DIR = process.env.WEB_DIR || path.join(__dirname, '../../web/out');
 const APP_DIR = process.env.APP_WEB_DIR || path.join(__dirname, '../../mobile/dist');
@@ -13,6 +15,7 @@ const APP_DIR = process.env.APP_WEB_DIR || path.join(__dirname, '../../mobile/di
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn', 'log'] });
   app.setGlobalPrefix('api');
+  app.useGlobalFilters(new SentryFilter(app.getHttpAdapter()));
   app.enableCors({ origin: true });
   app.set('trust proxy', 1);
   app.disable('x-powered-by');

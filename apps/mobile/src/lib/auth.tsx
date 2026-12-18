@@ -4,6 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { api, MeInfo, Session, setToken, setUnauthorizedHandler } from './api';
 import { kv, secure } from './storage';
 import { flushQueue, loadQueue, onQueueChange, QueuedPunch } from './queue';
+import { setSentryUser } from './sentry';
 
 const TOKEN_KEY = 'cc.token';
 const SESSION_KEY = 'cc.session';
@@ -40,6 +41,7 @@ export function AuthProvider({ children, onFlushResult }: { children: React.Reac
   const [version, setVersion] = useState(0);
   const sessionRef = useRef<Session | null>(null);
   sessionRef.current = session;
+  useEffect(() => { setSentryUser(session?.user.id ?? null, session?.tenant.code); }, [session]);
   const cb = useRef(onFlushResult); cb.current = onFlushResult;
 
   const bump = useCallback(() => setVersion((v) => v + 1), []);

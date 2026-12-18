@@ -7,6 +7,7 @@ import { useFonts, BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { ToastProvider, useToast } from '@/components/ui';
 import { C } from '@/lib/theme';
+import { Sentry, sentryOn } from '@/lib/sentry';
 
 function RootStack() {
   const { ready, session } = useAuth();
@@ -39,7 +40,7 @@ function WithAuth({ children }: { children: React.ReactNode }) {
   return <AuthProvider onFlushResult={onFlush}>{children}</AuthProvider>;
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded] = useFonts({ BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold, BeVietnamPro_700Bold, BeVietnamPro_800ExtraBold });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   return (
@@ -67,3 +68,6 @@ const styles = StyleSheet.create({
     ? { flex: 1, width: '100%', maxWidth: 440, backgroundColor: C.bg, overflow: 'hidden', boxShadow: '0 10px 40px rgba(0,0,0,.12)' } as any
     : { flex: 1 },
 });
+
+// Bọc để bắt cả lỗi làm sập màn hình (không có DSN thì giữ nguyên)
+export default sentryOn ? Sentry.wrap(RootLayout) : RootLayout;

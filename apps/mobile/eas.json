@@ -6,12 +6,24 @@
   "build": {
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://chamcong-app.tanninh.id.vn/api" }
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://chamcong-app.tanninh.id.vn/api",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://f684ce142f32433b997e3f996be4b2c7@loi.tanninh.id.vn/3",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
     },
     "production": {
-      "android": { "buildType": "app-bundle" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://chamcong-app.tanninh.id.vn/api" }
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://chamcong-app.tanninh.id.vn/api",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://f684ce142f32433b997e3f996be4b2c7@loi.tanninh.id.vn/3",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
     }
   }
 }
